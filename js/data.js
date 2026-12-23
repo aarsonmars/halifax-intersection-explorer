@@ -231,5 +231,104 @@ const INTERSECTIONS = [
       {"start": "17:45", "period": "PM", "counts": [[76, 69, 0, 0, 8], [4, 156, 0, 0, 5], [2, 48, 197, 0, 6], [202, 107, 44, 0, 2]]}
     ]
   }
+,
+  {
+    id: 'windsor-almon',
+    name: 'Windsor Street \u00d7 Almon Street',
+    roads: {
+      vertical: {
+        name: 'Almon Street',
+        shortName: 'Almon St',
+        speedKmh: 40,
+        // One shared lane each way, no median, no turn bays. Evidence
+        // (23 Dec 2026 audit): OSM way 8035521 (NE leg) and 1503018998
+        // (SW leg) both lanes=2; Esri satellite (docs/windsor-almon-
+        // satellite.jpg) shows constant pavement width, no flare or bay
+        // on either Almon leg, protected bike lanes on the NE leg.
+        // HRM's Almon bikeway (built 2024/25) removed the eastbound
+        // (NE-bound, "Northbound" in the count) left-turn lane at
+        // Windsor, so the 2026 count sees a single shared lane.
+        // Almon runs SW-NE here; the count's Southbound/Northbound are
+        // the SW-bound/NE-bound approaches. Speed limit unverified
+        // (OSM has none); 40 km/h assumed. NOT yet confirmed by Sagar.
+        approachLanes: ['LTR'],
+        exitLanes: 1,
+        median: null,
+        leftBay: { length: 0, taper: 0 }
+      },
+      horizontal: {
+        name: 'Windsor Street',
+        shortName: 'Windsor St',
+        speedKmh: 50,
+        // One shared lane each way plus painted bike lanes, no median,
+        // no turn bays. Evidence (23 Dec 2026 audit): OSM ways
+        // 585792616 (SE leg) and 1377256856 (NW leg) both lanes=2,
+        // cycleway=lane, maxspeed=50, no turn:lanes at this junction;
+        // satellite shows centreline + bike-lane lines, green bike
+        // boxes, no left-turn flare on either Windsor leg. Windsor
+        // runs NW-SE here; the count's Westbound/Eastbound are the
+        // NW-bound/SE-bound approaches. Bike lanes are not drawn and
+        // no cyclists are animated (count has no bike split; 9
+        // bicycles on crosswalks are in the crosswalk column).
+        // NOT yet confirmed by Sagar.
+        approachLanes: ['LTR'],
+        exitLanes: 1,
+        median: null,
+        leftBay: { length: 0, taper: 0 }
+      }
+    },
+    countDate: '25 February 2026',
+    sourceFile: '26TM185.pdf',
+    sourceName: 'Halifax Regional Municipality open data, Miovision turning-movement count',
+
+    // Illustrative timing, not the city's. Two phases with permissive
+    // lefts: lefts are light (heaviest EB Windsor 353 over the count,
+    // ~15/15 min in the PM peak) and every approach is a single shared
+    // lane, so a waiting left-turner blocks its own approach, as in
+    // reality. Greens sized to the PM volumes (Windsor 221 veh/15 min
+    // both approaches at 16:00, Almon 197). HRM reports an advanced
+    // green bicycle/pedestrian signal here; not modelled.
+    signalPlan: {
+      note: 'Timing is illustrative. Two phases with permissive left turns are assumed; the real phasing was not verified.',
+      startPhase: 'windsor',
+      phases: [
+        { id: 'windsor', name: 'Windsor Street', green: 42,
+          go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: ['EB.L', 'WB.L'], walk: ['N', 'S'],
+          note: 'Windsor through traffic; lefts wait in the shared lane for a gap. Windsor through is the biggest movement here.' },
+        { id: 'almon', name: 'Almon Street', green: 46,
+          go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: ['NB.L', 'SB.L'], walk: ['E', 'W'],
+          note: 'Almon through traffic, including the heavy southbound right onto Windsor. Lefts are permissive.' }
+      ]
+    },
+
+    approaches: ["Southbound Almon St", "Westbound Windsor St", "Northbound Almon St", "Eastbound Windsor St"],
+    approachKeys: ['SB', 'WB', 'NB', 'EB'],
+    intervals: [
+      {"start": "07:00", "period": "AM", "counts": [[12, 17, 5, 0, 2], [5, 50, 1, 0, 6], [1, 56, 13, 0, 3], [5, 72, 15, 0, 8]]},
+      {"start": "07:15", "period": "AM", "counts": [[15, 17, 3, 0, 6], [5, 50, 0, 0, 2], [1, 65, 12, 0, 3], [2, 61, 13, 0, 8]]},
+      {"start": "07:30", "period": "AM", "counts": [[19, 25, 5, 0, 6], [9, 56, 3, 0, 4], [4, 70, 10, 0, 2], [9, 89, 21, 0, 3]]},
+      {"start": "07:45", "period": "AM", "counts": [[15, 25, 8, 0, 7], [11, 54, 0, 0, 3], [3, 35, 11, 0, 4], [9, 77, 13, 0, 11]]},
+      {"start": "08:00", "period": "AM", "counts": [[29, 33, 14, 0, 17], [7, 58, 4, 0, 5], [14, 61, 15, 0, 4], [7, 105, 21, 0, 13]]},
+      {"start": "08:15", "period": "AM", "counts": [[23, 27, 16, 0, 6], [13, 75, 1, 0, 3], [6, 66, 12, 0, 6], [2, 118, 23, 0, 7]]},
+      {"start": "08:30", "period": "AM", "counts": [[19, 38, 8, 0, 4], [11, 93, 2, 0, 9], [4, 56, 4, 0, 2], [4, 106, 14, 0, 6]]},
+      {"start": "08:45", "period": "AM", "counts": [[20, 23, 16, 0, 9], [4, 83, 1, 0, 4], [6, 65, 9, 0, 6], [12, 95, 22, 0, 9]]},
+      {"start": "11:00", "period": "Midday", "counts": [[29, 23, 12, 0, 4], [8, 86, 2, 0, 0], [6, 25, 12, 0, 2], [5, 68, 10, 0, 5]]},
+      {"start": "11:15", "period": "Midday", "counts": [[30, 32, 8, 0, 6], [12, 76, 4, 0, 1], [3, 30, 11, 0, 0], [9, 66, 21, 0, 5]]},
+      {"start": "11:30", "period": "Midday", "counts": [[28, 32, 4, 0, 6], [7, 101, 1, 0, 5], [5, 22, 8, 0, 7], [4, 63, 15, 0, 7]]},
+      {"start": "11:45", "period": "Midday", "counts": [[19, 33, 8, 0, 6], [17, 80, 5, 0, 7], [2, 32, 6, 0, 3], [8, 77, 10, 0, 13]]},
+      {"start": "12:00", "period": "Midday", "counts": [[25, 25, 12, 0, 3], [8, 102, 4, 0, 3], [2, 23, 15, 0, 4], [4, 81, 16, 0, 8]]},
+      {"start": "12:15", "period": "Midday", "counts": [[24, 30, 8, 0, 9], [10, 78, 3, 0, 4], [2, 31, 2, 0, 3], [7, 78, 17, 0, 11]]},
+      {"start": "12:30", "period": "Midday", "counts": [[26, 29, 12, 0, 3], [10, 100, 1, 0, 3], [5, 30, 7, 0, 6], [6, 69, 17, 0, 10]]},
+      {"start": "12:45", "period": "Midday", "counts": [[36, 44, 9, 0, 4], [13, 97, 2, 0, 2], [1, 30, 8, 0, 1], [15, 72, 20, 0, 9]]},
+      {"start": "16:00", "period": "PM", "counts": [[38, 78, 10, 0, 0], [6, 117, 2, 0, 8], [3, 59, 9, 0, 5], [10, 74, 12, 0, 9]]},
+      {"start": "16:15", "period": "PM", "counts": [[33, 65, 13, 0, 8], [12, 101, 5, 0, 9], [6, 59, 14, 0, 12], [12, 62, 12, 0, 10]]},
+      {"start": "16:30", "period": "PM", "counts": [[48, 58, 10, 0, 10], [17, 113, 1, 0, 2], [6, 54, 16, 0, 9], [7, 67, 9, 0, 13]]},
+      {"start": "16:45", "period": "PM", "counts": [[37, 55, 11, 0, 8], [13, 108, 4, 0, 11], [4, 60, 23, 0, 5], [12, 69, 11, 0, 13]]},
+      {"start": "17:00", "period": "PM", "counts": [[37, 65, 13, 0, 7], [10, 111, 5, 0, 13], [5, 48, 13, 0, 11], [8, 62, 10, 0, 4]]},
+      {"start": "17:15", "period": "PM", "counts": [[27, 36, 9, 0, 6], [5, 100, 4, 0, 6], [1, 46, 16, 1, 20], [10, 84, 9, 0, 7]]},
+      {"start": "17:30", "period": "PM", "counts": [[44, 62, 14, 0, 7], [6, 103, 2, 0, 12], [5, 66, 12, 0, 8], [11, 53, 8, 0, 6]]},
+      {"start": "17:45", "period": "PM", "counts": [[23, 54, 12, 0, 6], [10, 95, 3, 0, 11], [5, 48, 15, 0, 7], [7, 62, 14, 0, 8]]}
+    ]
+  }
 
 ];

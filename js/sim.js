@@ -289,11 +289,18 @@ const Simulation = (function () {
         if (delay === Infinity) continue;
         if (stuckBehindLeft(o)) delay += 2.5;                  // they can move only after that car has gone
         const vo = Math.max(2, o.path.turnSpeed);
+        // Merge zones (opposing right-turner into the same receiving lane)
+        // run the whole downstream leg; only the first stretch, where the
+        // two paths actually converge, is the conflict. Without the cap a
+        // single-lane exit makes the required gap ~24 s and opposing
+        // shared-lane lefts deadlock (Windsor x Almon, 23 Dec 2026).
+        const p1 = z.merge ? Math.min(z.p1, z.p0 + 12) : z.p1;
+        const q1 = z.merge ? Math.min(z.q1, z.q0 + 12) : z.q1;
         const myIn = start + travelTime(z.p0 - v.s, v.v, v.path.turnSpeed);
-        const myOut = start + travelTime(z.p1 + L - v.s, v.v, v.path.turnSpeed);
+        const myOut = start + travelTime(p1 + L - v.s, v.v, v.path.turnSpeed);
         // Assume the oncoming driver is on the quick side of normal.
         const theirIn = delay + travelTime(z.q0 - o.s, o.v, Math.max(o.v, vo * 1.05));
-        const theirOut = delay + travelTime(z.q1 + L - o.s, o.v, vo);
+        const theirOut = delay + travelTime(q1 + L - o.s, o.v, vo);
         if (theirIn > myOut + R.leftGapBuffer || theirOut + 0.3 < myIn) continue;
         return false;
       }
