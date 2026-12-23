@@ -116,9 +116,11 @@ const Renderer = (function () {
       // receiving lanes, whose count may differ (Connaught: 1 through lane
       // in, 2 receiving lanes out).
       for (let k = 0; k < road.n - 1; k++) {
-        // Solid line beside a separate right-turn lane (channelized in
-        // reality, e.g. EB Bayers); dashed between ordinary lanes.
-        c.setLineDash(road.throughTokens[k + 1] === 'R' ? [] : [3, 4.5]);
+        // Solid lines beside a separate right-turn lane (channelized in
+        // reality, e.g. EB Bayers) and on both sides of a bus lane;
+        // dashed between ordinary lanes.
+        const solid = road.throughTokens[k + 1] === 'R' || road.throughTokens[k] === 'BUS' || road.throughTokens[k + 1] === 'BUS';
+        c.setLineDash(solid ? [] : [3, 4.5]);
         strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
       }
       for (let k = 0; k < road.exitLanes - 1; k++) {
@@ -149,11 +151,14 @@ const Renderer = (function () {
       quad(c, at, road.stop - 0.42, road.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
       paintZebra(c, leg, C.zebra);
 
-      // Lane-use arrows
+      // Lane-use arrows (diamond marking in a bus lane instead)
       const spots = road.bayLength > 35 ? [6.5, 27] : [6.5];
       for (const back of spots) {
         road.bayOffsets.forEach(o => paintArrow(c, at, road.stop + back, o, 'L'));
-        road.throughTokens.forEach((t, k) => paintArrow(c, at, road.stop + back, road.near[k], t));
+        road.throughTokens.forEach((t, k) => {
+          if (t === 'BUS') paintDiamond(c, at, road.stop + back, road.near[k]);
+          else paintArrow(c, at, road.stop + back, road.near[k], t);
+        });
       }
     }
 
@@ -222,6 +227,17 @@ const Renderer = (function () {
       if (hasL) turn(-1, hasT ? 0.35 : 1.6);
       if (hasR) turn(1, hasT ? 0.35 : 1.6);
       c.lineJoin = 'round';
+    }
+
+    // Bus-lane diamond pavement marking: elongated outline, 3.8 m long and
+    // 1.7 m wide, so it sits well inside a 3.6 m lane and reads at a glance.
+    function paintDiamond(c, at, d, o) {
+      const pts = [[d - 1.9, o], [d, o + 0.85], [d + 1.9, o], [d, o - 0.85]];
+      c.strokeStyle = 'rgba(238,246,255,.85)';
+      c.lineWidth = 0.28; c.lineJoin = 'round';
+      c.beginPath();
+      pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+      c.closePath(); c.stroke();
     }
 
     // --- Labels: road names, north arrow, scale bar -----------------------------------------
@@ -322,6 +338,7 @@ const Renderer = (function () {
         };
         road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
         // Right-only lane bar repeats the right-turn state, not through.
+        // A bus lane bar repeats the through state (it runs with through).
         road.throughTokens.forEach((t, k) => bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T'))));
       }
     }

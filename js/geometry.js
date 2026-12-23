@@ -40,13 +40,22 @@ const Geometry = (function () {
   // driver's right. "near" = at the stop line, "far" = upstream of the flare.
   function buildRoad(spec, cfg) {
     const lw = cfg.road.laneWidth;
+    // Non-bay approach lanes, inner to curb. Despite the name this includes
+    // right-only ("R") and bus-only ("BUS") lanes: they take road width and
+    // get markings, but a "BUS" lane gets no vehicle paths (see buildLayout).
     const throughTokens = spec.approachLanes.filter(t => t !== 'L');
     const n = throughTokens.length;
+    // Lanes that continue through the box: general through lanes plus the
+    // bus lane. A right-only lane does not continue; it merges into the
+    // outermost receiving lane.
+    const throughCount = throughTokens.filter(t => t.includes('T') || t === 'BUS').length;
     // Receiving lanes may differ from through-capable approach lanes (e.g.
     // Connaught at Bayers: L, L, TR approach, 2 exit lanes). Exit lanes are
-    // aligned so the OUTERMOST exit lane lines up with the outermost through
-    // lane: through traffic keeps its line across the box and any extra
-    // receiving lane appears on the median side, where left turns land.
+    // aligned with the through-capable lanes so through traffic (and the
+    // bus lane) keeps its line across the box; any extra receiving lane
+    // appears on the median side, where left turns land. E.g. Bayers
+    // L, T, BUS, R with 2 exit lanes: exits line up with T and BUS, and
+    // right-turners merge into the outer (bus-side) receiving lane.
     const exitLanes = spec.exitLanes;
     if (!(exitLanes >= 1)) throw new Error(spec.name + ': exitLanes must be at least 1');
     // Leading "L" tokens are left-only bays: one for a single left lane, two
@@ -67,11 +76,11 @@ const Geometry = (function () {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6,
       laneTokens: spec.approachLanes.slice(),
-      throughTokens, n, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
+      throughTokens, n, throughCount, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
       near: throughTokens.map((_, k) => firstNear + k * lw),
       far: throughTokens.map((_, k) => firstFar + k * lw),
-      exitNear: Array.from({ length: exitLanes }, (_, k) => firstNear + (k - (exitLanes - n)) * lw),
-      exitFar: Array.from({ length: exitLanes }, (_, k) => firstFar + (k - (exitLanes - n)) * lw),
+      exitNear: Array.from({ length: exitLanes }, (_, k) => firstNear + (k - (exitLanes - throughCount)) * lw),
+      exitFar: Array.from({ length: exitLanes }, (_, k) => firstFar + (k - (exitLanes - throughCount)) * lw),
       bayNear: firstNear - bayCount * lw,   // centre of the innermost bay lane
       bayOffsets: Array.from({ length: bayCount }, (_, i) => firstNear - (bayCount - i) * lw),
       halfNear: firstNear + (n - 0.5) * lw,
@@ -354,10 +363,16 @@ const Geometry = (function () {
       for (let i = 0; i < road.bayCount; i++) {
         specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.exitLanes - 1) });
       }
+      let throughRank = 0;   // this lane's order among through-capable lanes
       road.throughTokens.forEach((token, k) => {
+        // Bus lane: drawn with a diamond marking, but no vehicle paths.
+        // The count has no vehicle-classification split, so general traffic
+        // must not use it and no bus volumes are invented; it stays empty.
+        if (token === 'BUS') { throughRank++; return; }
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
-        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, k + road.exitLanes - road.n)) });
+        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, throughRank + road.exitLanes - road.throughCount)) });
         if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.exitLanes - 1 });
+        if (token.includes('T')) throughRank++;
       });
       for (const spec of specs) {
         const path = buildPath(Object.assign({ approach: key }, spec), layout, cfg);

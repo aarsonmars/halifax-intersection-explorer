@@ -9,13 +9,17 @@
  * roads.vertical / roads.horizontal
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
- *                  "T", "R" (right-only lane), "TR", "LT", "LTR". Bay lanes exist in
- *                  both directions; lanes are mirrored, so an "R" lane also
- *                  appears on the opposing approach.
+ *                  "T", "R" (right-only lane), "TR", "LT", "LTR", and "BUS"
+ *                  (bus-only lane: drawn with a diamond marking, no vehicle
+ *                  paths, general traffic never uses it). Bay lanes exist in
+ *                  both directions; lanes are mirrored, so "R"/"BUS" lanes
+ *                  also appear on the opposing approach.
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
- *                  approach lanes. The outermost receiving lane aligns with
- *                  the outermost through lane, so through traffic keeps its
- *                  line and extra receiving lanes sit by the median.
+ *                  approach lanes. Receiving lanes align with the
+ *                  through-capable lanes ("T"-bearing lanes plus "BUS"), so
+ *                  through traffic keeps its line, a right-only lane merges
+ *                  into the outermost receiving lane, and any extra
+ *                  receiving lane sits by the median.
  *   median         { width } of the raised median, or null for a painted centreline
  *   leftBay        { length, taper } of the left-turn bay
  *
@@ -130,10 +134,16 @@ const INTERSECTIONS = [
         // Separate channelized right-turn lane (triangular island) on the
         // EB approach, confirmed by Sagar's satellite crop 23 Dec 2026.
         // Crop shows two queued lanes at the stop line plus the slip lane,
-        // so L, T, R (not L, T, T, R); EB through is ~400 veh/h in the PM
-        // peak, one lane. Engine mirrors lanes, so WB gets an R lane too
-        // (WB right demand ~0; WB through loses its second lane).
-        approachLanes: ['L', 'T', 'R'],
+        // so one general through lane (EB through ~400 veh/h in the PM
+        // peak), not L, T, T, R. Between the through lane and the right
+        // lane is a bus lane with a diamond marking, also pointed out by
+        // Sagar from the same crop 23 Dec 2026: L, T, BUS, R. The count
+        // has no vehicle-classification split, so no buses are animated
+        // and no bus volumes are invented; the bus lane is drawn (diamond
+        // marking) but stays empty, and general traffic never uses it.
+        // Engine mirrors lanes, so WB gets BUS and R lanes too (WB right
+        // demand ~0; WB through has one general lane).
+        approachLanes: ['L', 'T', 'BUS', 'R'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }

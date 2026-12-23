@@ -399,13 +399,17 @@ const CONFIG = {
  * roads.vertical / roads.horizontal
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
- *                  "T", "R" (right-only lane), "TR", "LT", "LTR". Bay lanes exist in
- *                  both directions; lanes are mirrored, so an "R" lane also
- *                  appears on the opposing approach.
+ *                  "T", "R" (right-only lane), "TR", "LT", "LTR", and "BUS"
+ *                  (bus-only lane: drawn with a diamond marking, no vehicle
+ *                  paths, general traffic never uses it). Bay lanes exist in
+ *                  both directions; lanes are mirrored, so "R"/"BUS" lanes
+ *                  also appear on the opposing approach.
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
- *                  approach lanes. The outermost receiving lane aligns with
- *                  the outermost through lane, so through traffic keeps its
- *                  line and extra receiving lanes sit by the median.
+ *                  approach lanes. Receiving lanes align with the
+ *                  through-capable lanes ("T"-bearing lanes plus "BUS"), so
+ *                  through traffic keeps its line, a right-only lane merges
+ *                  into the outermost receiving lane, and any extra
+ *                  receiving lane sits by the median.
  *   median         { width } of the raised median, or null for a painted centreline
  *   leftBay        { length, taper } of the left-turn bay
  *
@@ -520,10 +524,16 @@ const INTERSECTIONS = [
         // Separate channelized right-turn lane (triangular island) on the
         // EB approach, confirmed by Sagar's satellite crop 23 Dec 2026.
         // Crop shows two queued lanes at the stop line plus the slip lane,
-        // so L, T, R (not L, T, T, R); EB through is ~400 veh/h in the PM
-        // peak, one lane. Engine mirrors lanes, so WB gets an R lane too
-        // (WB right demand ~0; WB through loses its second lane).
-        approachLanes: ['L', 'T', 'R'],
+        // so one general through lane (EB through ~400 veh/h in the PM
+        // peak), not L, T, T, R. Between the through lane and the right
+        // lane is a bus lane with a diamond marking, also pointed out by
+        // Sagar from the same crop 23 Dec 2026: L, T, BUS, R. The count
+        // has no vehicle-classification split, so no buses are animated
+        // and no bus volumes are invented; the bus lane is drawn (diamond
+        // marking) but stays empty, and general traffic never uses it.
+        // Engine mirrors lanes, so WB gets BUS and R lanes too (WB right
+        // demand ~0; WB through has one general lane).
+        approachLanes: ['L', 'T', 'BUS', 'R'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }
@@ -642,13 +652,22 @@ const Geometry = (function () {
   // driver's right. "near" = at the stop line, "far" = upstream of the flare.
   function buildRoad(spec, cfg) {
     const lw = cfg.road.laneWidth;
+    // Non-bay approach lanes, inner to curb. Despite the name this includes
+    // right-only ("R") and bus-only ("BUS") lanes: they take road width and
+    // get markings, but a "BUS" lane gets no vehicle paths (see buildLayout).
     const throughTokens = spec.approachLanes.filter(t => t !== 'L');
     const n = throughTokens.length;
+    // Lanes that continue through the box: general through lanes plus the
+    // bus lane. A right-only lane does not continue; it merges into the
+    // outermost receiving lane.
+    const throughCount = throughTokens.filter(t => t.includes('T') || t === 'BUS').length;
     // Receiving lanes may differ from through-capable approach lanes (e.g.
     // Connaught at Bayers: L, L, TR approach, 2 exit lanes). Exit lanes are
-    // aligned so the OUTERMOST exit lane lines up with the outermost through
-    // lane: through traffic keeps its line across the box and any extra
-    // receiving lane appears on the median side, where left turns land.
+    // aligned with the through-capable lanes so through traffic (and the
+    // bus lane) keeps its line across the box; any extra receiving lane
+    // appears on the median side, where left turns land. E.g. Bayers
+    // L, T, BUS, R with 2 exit lanes: exits line up with T and BUS, and
+    // right-turners merge into the outer (bus-side) receiving lane.
     const exitLanes = spec.exitLanes;
     if (!(exitLanes >= 1)) throw new Error(spec.name + ': exitLanes must be at least 1');
     // Leading "L" tokens are left-only bays: one for a single left lane, two
@@ -669,11 +688,11 @@ const Geometry = (function () {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6,
       laneTokens: spec.approachLanes.slice(),
-      throughTokens, n, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
+      throughTokens, n, throughCount, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
       near: throughTokens.map((_, k) => firstNear + k * lw),
       far: throughTokens.map((_, k) => firstFar + k * lw),
-      exitNear: Array.from({ length: exitLanes }, (_, k) => firstNear + (k - (exitLanes - n)) * lw),
-      exitFar: Array.from({ length: exitLanes }, (_, k) => firstFar + (k - (exitLanes - n)) * lw),
+      exitNear: Array.from({ length: exitLanes }, (_, k) => firstNear + (k - (exitLanes - throughCount)) * lw),
+      exitFar: Array.from({ length: exitLanes }, (_, k) => firstFar + (k - (exitLanes - throughCount)) * lw),
       bayNear: firstNear - bayCount * lw,   // centre of the innermost bay lane
       bayOffsets: Array.from({ length: bayCount }, (_, i) => firstNear - (bayCount - i) * lw),
       halfNear: firstNear + (n - 0.5) * lw,
@@ -956,10 +975,16 @@ const Geometry = (function () {
       for (let i = 0; i < road.bayCount; i++) {
         specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.exitLanes - 1) });
       }
+      let throughRank = 0;   // this lane's order among through-capable lanes
       road.throughTokens.forEach((token, k) => {
+        // Bus lane: drawn with a diamond marking, but no vehicle paths.
+        // The count has no vehicle-classification split, so general traffic
+        // must not use it and no bus volumes are invented; it stays empty.
+        if (token === 'BUS') { throughRank++; return; }
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
-        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, k + road.exitLanes - road.n)) });
+        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, throughRank + road.exitLanes - road.throughCount)) });
         if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.exitLanes - 1 });
+        if (token.includes('T')) throughRank++;
       });
       for (const spec of specs) {
         const path = buildPath(Object.assign({ approach: key }, spec), layout, cfg);
@@ -1745,9 +1770,11 @@ const Renderer = (function () {
       // receiving lanes, whose count may differ (Connaught: 1 through lane
       // in, 2 receiving lanes out).
       for (let k = 0; k < road.n - 1; k++) {
-        // Solid line beside a separate right-turn lane (channelized in
-        // reality, e.g. EB Bayers); dashed between ordinary lanes.
-        c.setLineDash(road.throughTokens[k + 1] === 'R' ? [] : [3, 4.5]);
+        // Solid lines beside a separate right-turn lane (channelized in
+        // reality, e.g. EB Bayers) and on both sides of a bus lane;
+        // dashed between ordinary lanes.
+        const solid = road.throughTokens[k + 1] === 'R' || road.throughTokens[k] === 'BUS' || road.throughTokens[k + 1] === 'BUS';
+        c.setLineDash(solid ? [] : [3, 4.5]);
         strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
       }
       for (let k = 0; k < road.exitLanes - 1; k++) {
@@ -1778,11 +1805,14 @@ const Renderer = (function () {
       quad(c, at, road.stop - 0.42, road.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
       paintZebra(c, leg, C.zebra);
 
-      // Lane-use arrows
+      // Lane-use arrows (diamond marking in a bus lane instead)
       const spots = road.bayLength > 35 ? [6.5, 27] : [6.5];
       for (const back of spots) {
         road.bayOffsets.forEach(o => paintArrow(c, at, road.stop + back, o, 'L'));
-        road.throughTokens.forEach((t, k) => paintArrow(c, at, road.stop + back, road.near[k], t));
+        road.throughTokens.forEach((t, k) => {
+          if (t === 'BUS') paintDiamond(c, at, road.stop + back, road.near[k]);
+          else paintArrow(c, at, road.stop + back, road.near[k], t);
+        });
       }
     }
 
@@ -1851,6 +1881,17 @@ const Renderer = (function () {
       if (hasL) turn(-1, hasT ? 0.35 : 1.6);
       if (hasR) turn(1, hasT ? 0.35 : 1.6);
       c.lineJoin = 'round';
+    }
+
+    // Bus-lane diamond pavement marking: elongated outline, 3.8 m long and
+    // 1.7 m wide, so it sits well inside a 3.6 m lane and reads at a glance.
+    function paintDiamond(c, at, d, o) {
+      const pts = [[d - 1.9, o], [d, o + 0.85], [d + 1.9, o], [d, o - 0.85]];
+      c.strokeStyle = 'rgba(238,246,255,.85)';
+      c.lineWidth = 0.28; c.lineJoin = 'round';
+      c.beginPath();
+      pts.forEach((p, i) => { const q = at(p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+      c.closePath(); c.stroke();
     }
 
     // --- Labels: road names, north arrow, scale bar -----------------------------------------
@@ -1951,6 +1992,7 @@ const Renderer = (function () {
         };
         road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
         // Right-only lane bar repeats the right-turn state, not through.
+        // A bus lane bar repeats the through state (it runs with through).
         road.throughTokens.forEach((t, k) => bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T'))));
       }
     }
