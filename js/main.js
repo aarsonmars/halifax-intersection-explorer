@@ -4,8 +4,12 @@
  * Exports (global): none. For debugging and screenshots, window.explorer
  *   exposes { sim, renderer, advance(seconds) }.
  *
- * Address-bar options (for repeatable screenshots):
- *   ?interval=16   interval to open (0-23)
+ * Address-bar options:
+ *   (none)               map main page: pick an intersection (js/map.js)
+ *   ?intersection=<id>   open that intersection's animation directly
+ *                        (?id=<id> from earlier links still works)
+ *   ?interval=16   interval to open (0-23); interval/at also open the
+ *                  animation view directly, for repeatable screenshots
  *   &at=35         seconds into the interval to jump to
  *   &paused=1      start paused
  *   &seed=7        a different random arrival pattern
@@ -20,7 +24,14 @@
   };
   const el = id => document.getElementById(id);
 
-  const place = INTERSECTIONS.find(p => p.id === query.get('id')) || INTERSECTIONS[0];
+  const wanted = INTERSECTIONS.find(p => p.id === (query.get('intersection') || query.get('id')));
+  const place = wanted || INTERSECTIONS[0];
+  // Map is the main page; an intersection link or screenshot params
+  // (interval/at) go straight to the animation view.
+  const showMap = !wanted && !query.has('interval') && !query.has('at');
+  el('map-view').hidden = !showMap;
+  el('intersection-view').hidden = showMap;
+  if (!showMap) document.title = place.name + ' | Halifax Intersection Operations Explorer';
   const intervals = place.intervals, lastInterval = intervals.length - 1;
   const clampInterval = i => Math.max(0, Math.min(lastInterval, Math.round(Number(i)) || 0));
   const firstOf = period => Math.max(0, intervals.findIndex(i => i.period === period));
@@ -152,7 +163,7 @@
   // --- Loop: fixed time steps, drawn at whatever rate the screen runs ----------------------------------
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (!playing || document.hidden) { lastFrame = 0; return; }
+    if (showMap || !playing || document.hidden) { lastFrame = 0; return; }
     const elapsed = lastFrame ? Math.min(CONFIG.sim.maxFrameSeconds, (ms - lastFrame) / 1000) : 0;
     lastFrame = ms;
     bank += elapsed * speed;
@@ -172,9 +183,16 @@
   
   // Intersection switcher: one link per INTERSECTIONS entry.
   const nav = el('switcher');
+  if (nav) {
+    const back = document.createElement('a');
+    back.href = location.pathname;
+    back.textContent = '\u2190 Map';
+    back.className = 'back-to-map';
+    nav.appendChild(back);
+  }
   if (nav) INTERSECTIONS.forEach(p => {
     const a = document.createElement('a');
-    a.href = '?id=' + p.id;
+    a.href = '?intersection=' + p.id;
     a.textContent = p.name;
     if (p.id === place.id) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);
@@ -182,7 +200,8 @@
 
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
-  renderer.resize();
+  if (showMap && typeof MapPicker !== 'undefined') MapPicker.init();
+  if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
   let pending = 0;
   window.addEventListener('resize', () => {
@@ -190,5 +209,5 @@
     pending = requestAnimationFrame(() => { renderer.resize(); renderer.draw(1); });
   });
   requestAnimationFrame(frame);
-  window.explorer = { sim, renderer, advance };
+  window.explorer = { sim, renderer, advance, view: showMap ? 'map' : 'intersection', place };
 })();

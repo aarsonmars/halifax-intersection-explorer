@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Main Avenue × Dunbrack Street | Halifax Intersection Operations Explorer</title>
+  <title>Halifax Intersection Operations Explorer</title>
   <meta name="description" content="A Halifax turning-movement count, animated car by car through a working signalized intersection.">
   <style>
 /*
@@ -165,11 +165,56 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .attribution p{margin:.15rem 0;max-width:85ch}
 .attribution a{color:var(--through);text-decoration:underline;text-underline-offset:2px}
 .attribution a:hover{color:#5be0cf}
+
+/* --- map picker main page (added 23 Dec 2026) --- */
+#picker-map{height:min(68vh,640px);min-height:420px;border-radius:10px;border:1px solid var(--panel-line);background:var(--panel);z-index:0}
+.leaflet-container{font:inherit;background:var(--panel)}
+.leaflet-control-attribution{background:rgba(11,28,44,.75)!important;color:var(--ink-soft)!important;font-size:10.5px}
+.leaflet-control-attribution a{color:var(--ink-soft)!important}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--panel-line)!important}
+.picker-marker-wrap{background:none;border:0}
+.picker-marker{position:relative;display:block;width:34px;height:34px}
+.picker-marker::before,.picker-marker::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--through);animation:picker-pulse 2.2s ease-out infinite}
+.picker-marker::after{animation-delay:1.1s}
+.picker-marker-dot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--through);border:3px solid #06231f;box-shadow:0 0 0 2px var(--through),0 2px 10px rgba(0,0,0,.55)}
+@keyframes picker-pulse{0%{transform:scale(.45);opacity:.9}70%{transform:scale(1.25);opacity:0}100%{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.picker-marker::before,.picker-marker::after{animation:none;opacity:.5}}
+.leaflet-tooltip.picker-label{background:rgba(16,40,62,.94);color:var(--ink);border:1px solid var(--through);border-radius:999px;font:600 13px/1.2 var(--font);padding:5px 10px;box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
+.leaflet-tooltip.picker-label::before{display:none}
+.leaflet-popup .leaflet-popup-content-wrapper{background:var(--panel);color:var(--ink);border:1px solid var(--panel-line);border-radius:10px}
+.leaflet-popup .leaflet-popup-tip{background:var(--panel)}
+.leaflet-popup-close-button{color:var(--ink-soft)!important}
+.picker-popup{display:grid;gap:3px;font:400 14px/1.4 var(--font)}
+.picker-popup strong{font-size:15px}
+.picker-popup span{color:var(--ink-soft)}
+.picker-open{margin-top:7px;padding:8px 12px;border-radius:8px;background:var(--through);color:#06231f!important;font-weight:700;text-align:center;text-decoration:none}
+#map-fallback{display:grid;gap:.7rem;margin-top:1rem}
+.map-fallback-note{color:var(--ink-soft);font-size:14px}
+.map-card{display:grid;gap:2px;padding:14px 16px;border:1px solid var(--panel-line);border-radius:10px;background:var(--panel);color:inherit;text-decoration:none}
+.map-card:hover{border-color:var(--through)}
+.map-card span{color:var(--ink-soft);font-size:14px}
+.switcher a.back-to-map{border-color:var(--through);color:var(--through)}
 </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
   <main class="page">
 
+
+    <!-- Main page: pick an intersection on the map (js/map.js). -->
+    <section id="map-view" aria-label="Pick an intersection">
+      <header class="masthead">
+        <div class="masthead-title">
+          <p class="eyebrow">Halifax Intersection Operations Explorer</p>
+          <h1>Pick an intersection</h1>
+          <p class="lede">Three Halifax junctions, animated car by car from real turning-movement counts. Select a highlighted intersection to view it.</p>
+        </div>
+      </header>
+      <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
+      <div id="map-fallback" hidden></div>
+    </section>
+
+    <div id="intersection-view" hidden>
     <header class="masthead">
       <div class="masthead-title">
         <p class="eyebrow">Halifax Intersection Operations Explorer</p>
@@ -258,6 +303,8 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
         <p id="note-signals"></p>
       </div>
     </section>
+
+    </div>
 
     <footer class="attribution">
       <p>Data source: HRM Traffic Studies turning-movement counts, Halifax Regional Municipality.</p>
@@ -405,6 +452,7 @@ const CONFIG = {
  * Purpose: everything specific to one intersection: lanes, counts, signal plan.
  * Exports (global): INTERSECTIONS
  *
+ * lat/lng locate the intersection on the picker map (js/map.js).
  * Adding an intersection means adding one entry to this array. The geometry,
  * simulation and drawing code all read from it.
  *
@@ -439,6 +487,7 @@ const CONFIG = {
 const INTERSECTIONS = [
   {
     id: 'main-dunbrack',
+    lat: 44.652727, lng: -63.649771, // HRM Traffic Studies index point
     name: 'Main Avenue \u00d7 Dunbrack Street',
     roads: {
       vertical: {
@@ -513,6 +562,7 @@ const INTERSECTIONS = [
   },
   {
     id: 'bayers-connaught',
+    lat: 44.652244, lng: -63.614979, // HRM Traffic Studies index point
     name: 'Bayers Road \u00d7 Connaught Avenue',
     roads: {
       vertical: {
@@ -636,6 +686,7 @@ const INTERSECTIONS = [
 ,
   {
     id: 'windsor-almon',
+    lat: 44.654263, lng: -63.602719, // HRM Traffic Studies index point
     name: 'Windsor Street \u00d7 Almon Street',
     roads: {
       vertical: {
@@ -2387,6 +2438,104 @@ const StatsPanel = (() => {
   return { init, render, peakHour };
 })();
 </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+/*
+ * map.js
+ * Purpose: the main page — a real street map of Halifax with the designed
+ *          intersections highlighted. Picking one opens its animation view
+ *          (?intersection=<id>). If Leaflet or the map tiles cannot load
+ *          (e.g. no internet), a fallback list of the same intersections is
+ *          shown instead, so the page still works offline.
+ * Exports (global): MapPicker = { init() }
+ * Basemap: Esri World Dark Gray Canvas tiles (attribution in
+ *          the map corner). The map needs internet; the animation does not.
+ */
+const MapPicker = (function () {
+  'use strict';
+
+  const totalVehicles = place => place.intervals.reduce(
+    (n, i) => n + i.counts.reduce((m, c) => m + c[0] + c[1] + c[2] + c[3], 0), 0);
+  const hrefFor = place => '?intersection=' + place.id;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function buildFallback() {
+    const box = document.getElementById('map-fallback');
+    if (!box || box.children.length) return;
+    const note = document.createElement('p');
+    note.className = 'map-fallback-note';
+    note.textContent = 'The map could not load (it needs an internet connection). Pick an intersection:';
+    box.appendChild(note);
+    for (const place of INTERSECTIONS) {
+      const a = document.createElement('a');
+      a.className = 'map-card';
+      a.href = hrefFor(place);
+      a.innerHTML = '<strong>' + esc(place.name) + '</strong>'
+        + '<span>Counted ' + esc(place.countDate) + ' · '
+        + totalVehicles(place).toLocaleString('en-CA') + ' vehicles in the counted periods</span>';
+      box.appendChild(a);
+    }
+    box.hidden = false;
+  }
+
+  function init() {
+    const mapEl = document.getElementById('picker-map');
+    if (!mapEl) return;
+    if (typeof L === 'undefined') { buildFallback(); return; }
+
+    const map = L.map(mapEl, { scrollWheelZoom: true, attributionControl: true });
+    map.attributionControl.setPrefix(false);
+
+    let tilesLoaded = 0;
+    // Esri World Dark Gray Canvas: dark basemap, no API key. (CARTO's
+    // basemaps now return "API key required" tiles, checked 23 Dec 2026.)
+    const esri = 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+    const tiles = L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, '
+        + '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, '
+        + 'and the GIS User Community'
+    });
+    tiles.on('tileload', () => { tilesLoaded++; });
+    tiles.addTo(map);
+    L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16, pane: 'shadowPane'
+    }).addTo(map);
+    // Tiles blocked/offline: keep the markers, but also offer the list.
+    setTimeout(() => { if (!tilesLoaded) buildFallback(); }, 5000);
+
+    const bounds = [];
+    for (const place of INTERSECTIONS) {
+      if (typeof place.lat !== 'number' || typeof place.lng !== 'number') continue;
+      const icon = L.divIcon({
+        className: 'picker-marker-wrap',
+        html: '<span class="picker-marker"><span class="picker-marker-dot"></span></span>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      });
+      const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, title: place.name });
+      marker.bindTooltip(esc(place.name), {
+        permanent: true, direction: 'top', offset: [0, -20], className: 'picker-label'
+      });
+      marker.bindPopup(
+        '<div class="picker-popup"><strong>' + esc(place.name) + '</strong>'
+        + '<span>Counted ' + esc(place.countDate) + '</span>'
+        + '<span>' + totalVehicles(place).toLocaleString('en-CA') + ' vehicles in the counted periods</span>'
+        + '<a class="picker-open" href="' + hrefFor(place) + '">View intersection</a></div>',
+        { closeButton: true, offset: [0, -14] }
+      );
+      marker.on('mouseover', () => marker.openPopup());
+      marker.on('click', () => { location.href = hrefFor(place); });
+      marker.addTo(map);
+      bounds.push([place.lat, place.lng]);
+    }
+    if (bounds.length) map.fitBounds(bounds, { padding: [70, 70] });
+    else map.setView([44.65, -63.62], 13);
+  }
+
+  return { init };
+})();
+</script>
   <script>
 /*
  * main.js
@@ -2394,8 +2543,12 @@ const StatsPanel = (() => {
  * Exports (global): none. For debugging and screenshots, window.explorer
  *   exposes { sim, renderer, advance(seconds) }.
  *
- * Address-bar options (for repeatable screenshots):
- *   ?interval=16   interval to open (0-23)
+ * Address-bar options:
+ *   (none)               map main page: pick an intersection (js/map.js)
+ *   ?intersection=<id>   open that intersection's animation directly
+ *                        (?id=<id> from earlier links still works)
+ *   ?interval=16   interval to open (0-23); interval/at also open the
+ *                  animation view directly, for repeatable screenshots
  *   &at=35         seconds into the interval to jump to
  *   &paused=1      start paused
  *   &seed=7        a different random arrival pattern
@@ -2410,7 +2563,14 @@ const StatsPanel = (() => {
   };
   const el = id => document.getElementById(id);
 
-  const place = INTERSECTIONS.find(p => p.id === query.get('id')) || INTERSECTIONS[0];
+  const wanted = INTERSECTIONS.find(p => p.id === (query.get('intersection') || query.get('id')));
+  const place = wanted || INTERSECTIONS[0];
+  // Map is the main page; an intersection link or screenshot params
+  // (interval/at) go straight to the animation view.
+  const showMap = !wanted && !query.has('interval') && !query.has('at');
+  el('map-view').hidden = !showMap;
+  el('intersection-view').hidden = showMap;
+  if (!showMap) document.title = place.name + ' | Halifax Intersection Operations Explorer';
   const intervals = place.intervals, lastInterval = intervals.length - 1;
   const clampInterval = i => Math.max(0, Math.min(lastInterval, Math.round(Number(i)) || 0));
   const firstOf = period => Math.max(0, intervals.findIndex(i => i.period === period));
@@ -2542,7 +2702,7 @@ const StatsPanel = (() => {
   // --- Loop: fixed time steps, drawn at whatever rate the screen runs ----------------------------------
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (!playing || document.hidden) { lastFrame = 0; return; }
+    if (showMap || !playing || document.hidden) { lastFrame = 0; return; }
     const elapsed = lastFrame ? Math.min(CONFIG.sim.maxFrameSeconds, (ms - lastFrame) / 1000) : 0;
     lastFrame = ms;
     bank += elapsed * speed;
@@ -2562,9 +2722,16 @@ const StatsPanel = (() => {
   
   // Intersection switcher: one link per INTERSECTIONS entry.
   const nav = el('switcher');
+  if (nav) {
+    const back = document.createElement('a');
+    back.href = location.pathname;
+    back.textContent = '\u2190 Map';
+    back.className = 'back-to-map';
+    nav.appendChild(back);
+  }
   if (nav) INTERSECTIONS.forEach(p => {
     const a = document.createElement('a');
-    a.href = '?id=' + p.id;
+    a.href = '?intersection=' + p.id;
     a.textContent = p.name;
     if (p.id === place.id) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);
@@ -2572,7 +2739,8 @@ const StatsPanel = (() => {
 
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
-  renderer.resize();
+  if (showMap && typeof MapPicker !== 'undefined') MapPicker.init();
+  if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
   let pending = 0;
   window.addEventListener('resize', () => {
@@ -2580,7 +2748,7 @@ const StatsPanel = (() => {
     pending = requestAnimationFrame(() => { renderer.resize(); renderer.draw(1); });
   });
   requestAnimationFrame(frame);
-  window.explorer = { sim, renderer, advance };
+  window.explorer = { sim, renderer, advance, view: showMap ? 'map' : 'intersection', place };
 })();
 </script>
 </body>

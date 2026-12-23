@@ -3,6 +3,7 @@
  * Purpose: everything specific to one intersection: lanes, counts, signal plan.
  * Exports (global): INTERSECTIONS
  *
+ * lat/lng locate the intersection on the picker map (js/map.js).
  * Adding an intersection means adding one entry to this array. The geometry,
  * simulation and drawing code all read from it.
  *
@@ -37,6 +38,7 @@
 const INTERSECTIONS = [
   {
     id: 'main-dunbrack',
+    lat: 44.652727, lng: -63.649771, // HRM Traffic Studies index point
     name: 'Main Avenue \u00d7 Dunbrack Street',
     roads: {
       vertical: {
@@ -111,6 +113,7 @@ const INTERSECTIONS = [
   },
   {
     id: 'bayers-connaught',
+    lat: 44.652244, lng: -63.614979, // HRM Traffic Studies index point
     name: 'Bayers Road \u00d7 Connaught Avenue',
     roads: {
       vertical: {
@@ -234,6 +237,7 @@ const INTERSECTIONS = [
 ,
   {
     id: 'windsor-almon',
+    lat: 44.654263, lng: -63.602719, // HRM Traffic Studies index point
     name: 'Windsor Street \u00d7 Almon Street',
     roads: {
       vertical: {
