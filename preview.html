@@ -159,6 +159,12 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .switcher{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1rem}
 .switcher a{padding:.5rem .9rem;border:1px solid rgba(148,184,220,.35);border-radius:999px;color:inherit;text-decoration:none;font-weight:600}
 .switcher a[aria-current="page"]{background:#2dd4bf;color:#06231f;border-color:#2dd4bf}
+
+/* --- licence attribution footer (added 23 Dec 2026) --- */
+.attribution{margin-top:32px;color:var(--ink-soft);font-size:11.5px;line-height:1.45;opacity:.72}
+.attribution p{margin:.15rem 0;max-width:85ch}
+.attribution a{color:var(--through);text-decoration:underline;text-underline-offset:2px}
+.attribution a:hover{color:#5be0cf}
 </style>
 </head>
 <body>
@@ -252,6 +258,12 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
         <p id="note-signals"></p>
       </div>
     </section>
+
+    <footer class="attribution">
+      <p>Data source: HRM Traffic Studies turning-movement counts, Halifax Regional Municipality.</p>
+      <p>Contains information licenced under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence—Halifax</a>.</p>
+      <p>Counts are single-day snapshots; the animation and signal timing are illustrative. This project is not endorsed by Halifax Regional Municipality.</p>
+    </footer>
   </main>
 
   <!-- Classic scripts, in dependency order. No build step. -->
