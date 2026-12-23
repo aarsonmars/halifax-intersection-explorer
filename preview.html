@@ -399,7 +399,9 @@ const CONFIG = {
  * roads.vertical / roads.horizontal
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
- *                  "T", "TR", "LT", "LTR". Bay lanes exist in both directions.
+ *                  "T", "R" (right-only lane), "TR", "LT", "LTR". Bay lanes exist in
+ *                  both directions; lanes are mirrored, so an "R" lane also
+ *                  appears on the opposing approach.
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
  *                  approach lanes. The outermost receiving lane aligns with
  *                  the outermost through lane, so through traffic keeps its
@@ -515,7 +517,13 @@ const INTERSECTIONS = [
         name: 'Bayers Road',
         shortName: 'Bayers Rd',
         speedKmh: 50,
-        approachLanes: ['L', 'T', 'TR'],
+        // Separate channelized right-turn lane (triangular island) on the
+        // EB approach, confirmed by Sagar's satellite crop 23 Dec 2026.
+        // Crop shows two queued lanes at the stop line plus the slip lane,
+        // so L, T, R (not L, T, T, R); EB through is ~400 veh/h in the PM
+        // peak, one lane. Engine mirrors lanes, so WB gets an R lane too
+        // (WB right demand ~0; WB through loses its second lane).
+        approachLanes: ['L', 'T', 'R'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }
@@ -1737,7 +1745,9 @@ const Renderer = (function () {
       // receiving lanes, whose count may differ (Connaught: 1 through lane
       // in, 2 receiving lanes out).
       for (let k = 0; k < road.n - 1; k++) {
-        c.setLineDash([3, 4.5]);
+        // Solid line beside a separate right-turn lane (channelized in
+        // reality, e.g. EB Bayers); dashed between ordinary lanes.
+        c.setLineDash(road.throughTokens[k + 1] === 'R' ? [] : [3, 4.5]);
         strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
       }
       for (let k = 0; k < road.exitLanes - 1; k++) {
@@ -1940,7 +1950,8 @@ const Renderer = (function () {
           } else quad(ctx, at, d0, d1, offset - w, offset + w, colour);
         };
         road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
-        road.near.forEach(o => bar(o, sim.signalState(key + '.T')));
+        // Right-only lane bar repeats the right-turn state, not through.
+        road.throughTokens.forEach((t, k) => bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T'))));
       }
     }
 

@@ -116,7 +116,9 @@ const Renderer = (function () {
       // receiving lanes, whose count may differ (Connaught: 1 through lane
       // in, 2 receiving lanes out).
       for (let k = 0; k < road.n - 1; k++) {
-        c.setLineDash([3, 4.5]);
+        // Solid line beside a separate right-turn lane (channelized in
+        // reality, e.g. EB Bayers); dashed between ordinary lanes.
+        c.setLineDash(road.throughTokens[k + 1] === 'R' ? [] : [3, 4.5]);
         strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
       }
       for (let k = 0; k < road.exitLanes - 1; k++) {
@@ -319,7 +321,8 @@ const Renderer = (function () {
           } else quad(ctx, at, d0, d1, offset - w, offset + w, colour);
         };
         road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
-        road.near.forEach(o => bar(o, sim.signalState(key + '.T')));
+        // Right-only lane bar repeats the right-turn state, not through.
+        road.throughTokens.forEach((t, k) => bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T'))));
       }
     }
 

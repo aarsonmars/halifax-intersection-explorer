@@ -9,7 +9,9 @@
  * roads.vertical / roads.horizontal
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
- *                  "T", "TR", "LT", "LTR". Bay lanes exist in both directions.
+ *                  "T", "R" (right-only lane), "TR", "LT", "LTR". Bay lanes exist in
+ *                  both directions; lanes are mirrored, so an "R" lane also
+ *                  appears on the opposing approach.
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
  *                  approach lanes. The outermost receiving lane aligns with
  *                  the outermost through lane, so through traffic keeps its
@@ -125,7 +127,13 @@ const INTERSECTIONS = [
         name: 'Bayers Road',
         shortName: 'Bayers Rd',
         speedKmh: 50,
-        approachLanes: ['L', 'T', 'TR'],
+        // Separate channelized right-turn lane (triangular island) on the
+        // EB approach, confirmed by Sagar's satellite crop 23 Dec 2026.
+        // Crop shows two queued lanes at the stop line plus the slip lane,
+        // so L, T, R (not L, T, T, R); EB through is ~400 veh/h in the PM
+        // peak, one lane. Engine mirrors lanes, so WB gets an R lane too
+        // (WB right demand ~0; WB through loses its second lane).
+        approachLanes: ['L', 'T', 'R'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }
