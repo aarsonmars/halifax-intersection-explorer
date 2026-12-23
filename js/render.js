@@ -112,11 +112,16 @@ const Renderer = (function () {
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
+      // Approach side: lines between through lanes. Exit side: lines between
+      // receiving lanes, whose count may differ (Connaught: 1 through lane
+      // in, 2 receiving lanes out).
       for (let k = 0; k < road.n - 1; k++) {
-        for (const side of [1, -1]) {
-          c.setLineDash([3, 4.5]);
-          strokeAlong(c, at, d => side * (lane(k)(d) + lw / 2), road.stop, far);
-        }
+        c.setLineDash([3, 4.5]);
+        strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
+      }
+      for (let k = 0; k < road.exitLanes - 1; k++) {
+        c.setLineDash([3, 4.5]);
+        strokeAlong(c, at, d => -(G.exitLaneOffset(road, k, d) + lw / 2), road.stop, far);
       }
       // Solid line beside the left-turn bay(s); dashed line between dual lefts
       if (road.hasBay) {

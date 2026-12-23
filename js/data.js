@@ -10,8 +10,10 @@
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
  *                  "T", "TR", "LT", "LTR". Bay lanes exist in both directions.
- *   exitLanes      receiving lanes; must equal the number of non-"L" approach
- *                  lanes, so through traffic keeps its lane across the box
+ *   exitLanes      receiving lanes; may differ from the number of non-"L"
+ *                  approach lanes. The outermost receiving lane aligns with
+ *                  the outermost through lane, so through traffic keeps its
+ *                  line and extra receiving lanes sit by the median.
  *   median         { width } of the raised median, or null for a painted centreline
  *   leftBay        { length, taper } of the left-turn bay
  *
@@ -112,7 +114,9 @@ const INTERSECTIONS = [
         // NB approach (227 lefts/15 min in the PM peak needs two lanes). The
         // engine mirrors bays in both directions, so SB gets dual bays too;
         // SB left demand is 0 in every interval, so they stay empty.
-        approachLanes: ['L', 'L', 'T', 'TR'],
+        // Three approach lanes in reality (L, L, through+right), not four:
+        // corrected 23 Dec 2026 after Sagar flagged the extra through lane.
+        approachLanes: ['L', 'L', 'TR'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 45, taper: 22 }
@@ -143,6 +147,12 @@ const INTERSECTIONS = [
       // other in the box and deadlock. Each heavy left now leads with its own
       // through traffic while the opposing approach is held. 120 s cycle,
       // greens sized to the PM volumes (NB left 848 veh/h over two lanes).
+      // Note (23 Dec 2026): Connaught corrected to three approach lanes
+      // (L, L, TR), so SB through+right share one lane and queue heavily in
+      // the PM peak under this illustrative timing (held 118-137 veh at
+      // interval end in the checker). A rebalance toward Connaught through
+      // was tried and made total held worse, so greens are unchanged. The
+      // real SB lane layout/phasing may differ; engine mirrors both ways.
       phases: [
         { id: 'connaught-nb', name: 'Connaught NB left arrow + through', green: 34,
           go: ['NB.L', 'NB.T', 'NB.R'], yield: [], walk: [],

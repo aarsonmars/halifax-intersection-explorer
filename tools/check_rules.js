@@ -55,7 +55,7 @@ function checkLanes() {
           const A = Geometry.APPROACHES[key], road = layout.roads[A.road];
           const along = x * A.u[0] + y * A.u[1], off = x * A.r[0] + y * A.r[1];
           if ((leaving ? along : -along) < road.stop) continue;
-          const room = half - Math.abs(off - Geometry.laneOffset(road, lane, Math.abs(along)));
+          const room = half - Math.abs(off - (leaving ? Geometry.exitLaneOffset(road, lane, Math.abs(along)) : Geometry.laneOffset(road, lane, Math.abs(along))));
           if (room < worst) { worst = room; where = p.id; }
         }
         // Curb corner: the road lies outside a circle of radius rc centred on the

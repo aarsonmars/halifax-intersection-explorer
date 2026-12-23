@@ -42,9 +42,13 @@ const Geometry = (function () {
     const lw = cfg.road.laneWidth;
     const throughTokens = spec.approachLanes.filter(t => t !== 'L');
     const n = throughTokens.length;
-    if (n !== spec.exitLanes) {
-      throw new Error(spec.name + ': exitLanes must equal the number of through-capable lanes');
-    }
+    // Receiving lanes may differ from through-capable approach lanes (e.g.
+    // Connaught at Bayers: L, L, TR approach, 2 exit lanes). Exit lanes are
+    // aligned so the OUTERMOST exit lane lines up with the outermost through
+    // lane: through traffic keeps its line across the box and any extra
+    // receiving lane appears on the median side, where left turns land.
+    const exitLanes = spec.exitLanes;
+    if (!(exitLanes >= 1)) throw new Error(spec.name + ': exitLanes must be at least 1');
     // Leading "L" tokens are left-only bays: one for a single left lane, two
     // for dual lefts (e.g. NB Connaught at Bayers). Both directions of the road
     // get the same bays; a direction with no left demand leaves them empty.
@@ -63,9 +67,11 @@ const Geometry = (function () {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6,
       laneTokens: spec.approachLanes.slice(),
-      throughTokens, n, hasBay, bayCount, medianWidth,
+      throughTokens, n, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
       near: throughTokens.map((_, k) => firstNear + k * lw),
       far: throughTokens.map((_, k) => firstFar + k * lw),
+      exitNear: Array.from({ length: exitLanes }, (_, k) => firstNear + (k - (exitLanes - n)) * lw),
+      exitFar: Array.from({ length: exitLanes }, (_, k) => firstFar + (k - (exitLanes - n)) * lw),
       bayNear: firstNear - bayCount * lw,   // centre of the innermost bay lane
       bayOffsets: Array.from({ length: bayCount }, (_, i) => firstNear - (bayCount - i) * lw),
       halfNear: firstNear + (n - 0.5) * lw,
@@ -98,10 +104,14 @@ const Geometry = (function () {
   function laneOffset(road, lane, c) {
     const f = flare(road, c);
     if (typeof lane === 'string') {
-      const i = Number(lane.slice(1)) || 0, lw = road.near.length > 1 ? road.near[1] - road.near[0] : 3.6;
+      const i = Number(lane.slice(1)) || 0, lw = road.laneWidth;
       return mix(road.bayOffsets[i], road.far[0] - (road.bayCount - 1 - i) * lw, f);
     }
     return mix(road.near[lane], road.far[lane], f);
+  }
+  // Receiving-lane centre offset at distance c from the centre (exit side).
+  function exitLaneOffset(road, lane, c) {
+    return mix(road.exitNear[lane], road.exitFar[lane], flare(road, c));
   }
   const halfWidth = (road, c) => mix(road.halfNear, road.halfFar, flare(road, c));
 
@@ -122,7 +132,7 @@ const Geometry = (function () {
 
     if (spec.movement === 'T') {
       for (let a = start; a <= cfg.road.downstreamLength; a += fine) {
-        put(A, a, laneOffset(inRoad, a < 0 ? spec.entryLane : spec.exitLane, Math.abs(a)));
+        put(A, a, a < 0 ? laneOffset(inRoad, spec.entryLane, -a) : exitLaneOffset(inRoad, spec.exitLane, a));
       }
     } else {
       const isLeft = spec.movement === 'L';
@@ -131,7 +141,7 @@ const Geometry = (function () {
       const outRoad = layout.roads[B.road];
       const R = isLeft ? cfg.road.leftTurnRadius : cfg.road.rightTurnRadius;
       const inOff = laneOffset(inRoad, spec.entryLane, inRoad.stop);
-      const outOff = laneOffset(outRoad, spec.exitLane, outRoad.stop);
+      const outOff = exitLaneOffset(outRoad, spec.exitLane, outRoad.stop);
       // The exit lane's centreline crosses ours at this distance along A.
       const corner = isLeft ? outOff : -outOff;
       const arcStart = corner - R;
@@ -145,7 +155,7 @@ const Geometry = (function () {
       // Leave the arc on the exit lane's centreline.
       const arcEnd = isLeft ? R - inOff : inOff + R;
       for (let b = arcEnd + fine; b <= cfg.road.downstreamLength; b += fine) {
-        put(B, b, laneOffset(outRoad, spec.exitLane, b));
+        put(B, b, exitLaneOffset(outRoad, spec.exitLane, b));
       }
     }
 
@@ -342,12 +352,12 @@ const Geometry = (function () {
       // One path per bay lane: inner left to the inner receiving lane, outer
       // left to the next one out, so dual lefts turn side by side.
       for (let i = 0; i < road.bayCount; i++) {
-        specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.n - 1) });
+        specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.exitLanes - 1) });
       }
       road.throughTokens.forEach((token, k) => {
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
-        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: k });
-        if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.n - 1 });
+        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, k + road.exitLanes - road.n)) });
+        if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.exitLanes - 1 });
       });
       for (const spec of specs) {
         const path = buildPath(Object.assign({ approach: key }, spec), layout, cfg);
@@ -386,5 +396,5 @@ const Geometry = (function () {
 
   const sampleIndex = s => Math.max(0, Math.round(s / DS));
 
-  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, halfWidth, flare, sampleIndex };
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, flare, sampleIndex };
 })();
