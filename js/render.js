@@ -118,10 +118,14 @@ const Renderer = (function () {
           strokeAlong(c, at, d => side * (lane(k)(d) + lw / 2), road.stop, far);
         }
       }
-      // Solid line beside the left-turn bay
+      // Solid line beside the left-turn bay(s); dashed line between dual lefts
       if (road.hasBay) {
         c.setLineDash([]);
         strokeAlong(c, at, d => lane(0)(d) - lw / 2, road.stop, road.taperStart);
+        for (let i = 0; i < road.bayCount - 1; i++) {
+          c.setLineDash([3, 4.5]);
+          strokeAlong(c, at, d => road.bayOffsets[i] + lw / 2, road.stop, road.taperStart);
+        }
       }
       c.setLineDash([]);
 
@@ -141,7 +145,7 @@ const Renderer = (function () {
       // Lane-use arrows
       const spots = road.bayLength > 35 ? [6.5, 27] : [6.5];
       for (const back of spots) {
-        if (road.hasBay) paintArrow(c, at, road.stop + back, road.bayNear, 'L');
+        road.bayOffsets.forEach(o => paintArrow(c, at, road.stop + back, o, 'L'));
         road.throughTokens.forEach((t, k) => paintArrow(c, at, road.stop + back, road.near[k], t));
       }
     }
@@ -309,7 +313,7 @@ const Renderer = (function () {
             for (const [a, b] of [[-w, -w * 0.4], [-w * 0.3, w * 0.3], [w * 0.4, w]]) quad(ctx, at, d0, d1, offset + a, offset + b, colour);
           } else quad(ctx, at, d0, d1, offset - w, offset + w, colour);
         };
-        if (road.hasBay) bar(road.bayNear, sim.signalState(key + '.L'));
+        road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
         road.near.forEach(o => bar(o, sim.signalState(key + '.T')));
       }
     }

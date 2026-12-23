@@ -8,7 +8,8 @@
  *
  * roads.vertical / roads.horizontal
  *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
- *                  "L" (left-only bay, first position only), "T", "TR", "LT", "LTR"
+ *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
+ *                  "T", "TR", "LT", "LTR". Bay lanes exist in both directions.
  *   exitLanes      receiving lanes; must equal the number of non-"L" approach
  *                  lanes, so through traffic keeps its lane across the box
  *   median         { width } of the raised median, or null for a painted centreline
@@ -107,7 +108,11 @@ const INTERSECTIONS = [
         name: 'Connaught Avenue',
         shortName: 'Connaught Ave',
         speedKmh: 50,
-        approachLanes: ['L', 'T', 'TR'],
+        // Dual left-turn lanes: confirmed on Google Maps 23 Dec 2026 for the
+        // NB approach (227 lefts/15 min in the PM peak needs two lanes). The
+        // engine mirrors bays in both directions, so SB gets dual bays too;
+        // SB left demand is 0 in every interval, so they stay empty.
+        approachLanes: ['L', 'L', 'T', 'TR'],
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 45, taper: 22 }
@@ -133,16 +138,24 @@ const INTERSECTIONS = [
     signalPlan: {
       note: 'Timing is illustrative. Protected lefts are inferred from the counted volumes; the real phasing was not verified.',
       startPhase: 'bayers-through',
+      // Lead-left phasing (changed 23 Dec 2026): the first version ran NB and
+      // EB lefts together, but lefts from adjacent approaches cross each
+      // other in the box and deadlock. Each heavy left now leads with its own
+      // through traffic while the opposing approach is held. 120 s cycle,
+      // greens sized to the PM volumes (NB left 848 veh/h over two lanes).
       phases: [
-        { id: 'lefts', name: 'Connaught NB + Bayers EB left arrows', green: 30,
-          go: ['NB.L', 'EB.L'], yield: [], walk: [],
-          note: 'The two heavy lefts turn together on the arrow. NB Connaught left is the single biggest turn here.' },
-        { id: 'bayers-through', name: 'Bayers Road through', green: 35,
-          go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: [], walk: ['N', 'S'],
-          note: 'Bayers through traffic, including the heavy EB right turn onto Connaught southbound.' },
-        { id: 'connaught-through', name: 'Connaught Avenue through', green: 25,
+        { id: 'connaught-nb', name: 'Connaught NB left arrow + through', green: 34,
+          go: ['NB.L', 'NB.T', 'NB.R'], yield: [], walk: [],
+          note: 'Dual NB left lanes turn on the arrow; SB is held. This is the biggest movement at the junction.' },
+        { id: 'connaught-through', name: 'Connaught Avenue through', green: 24,
           go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: [], walk: ['E', 'W'],
-          note: 'Connaught through and right turns. There is effectively no SB left turn.' }
+          note: 'Connaught through and right turns, including the heavy SB right onto Bayers westbound.' },
+        { id: 'bayers-eb', name: 'Bayers EB left arrow + through', green: 20,
+          go: ['EB.L', 'EB.T', 'EB.R'], yield: [], walk: [],
+          note: 'EB lefts turn on the arrow with EB through traffic; WB is held.' },
+        { id: 'bayers-through', name: 'Bayers Road through', green: 22,
+          go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: [], walk: ['N', 'S'],
+          note: 'Bayers through traffic, including the heavy EB right turn onto Connaught southbound.' }
       ]
     },
 

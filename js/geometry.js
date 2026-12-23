@@ -45,20 +45,29 @@ const Geometry = (function () {
     if (n !== spec.exitLanes) {
       throw new Error(spec.name + ': exitLanes must equal the number of through-capable lanes');
     }
-    const hasBay = spec.approachLanes[0] === 'L';
+    // Leading "L" tokens are left-only bays: one for a single left lane, two
+    // for dual lefts (e.g. NB Connaught at Bayers). Both directions of the road
+    // get the same bays; a direction with no left demand leaves them empty.
+    let bayCount = 0;
+    while (spec.approachLanes[bayCount] === 'L') bayCount++;
+    const hasBay = bayCount > 0;
     const medianWidth = spec.median ? spec.median.width : 0;
     // A divided road carves its left bay out of the median, so through lanes run
     // straight. An undivided road widens by half a lane each side to make room.
-    const firstNear = medianWidth ? medianWidth / 2 + lw / 2 : (hasBay ? lw : lw / 2);
-    const firstFar = medianWidth ? firstNear : lw / 2;
+    // Each extra bay lane widens the whole cross-section by one lane, so the
+    // dual-left paths stay parallel and never cross the receiving lanes.
+    const baseNear = medianWidth ? medianWidth / 2 + lw / 2 : (hasBay ? lw : lw / 2);
+    const firstNear = baseNear + Math.max(0, bayCount - 1) * lw;
+    const firstFar = medianWidth ? firstNear : lw / 2 + Math.max(0, bayCount - 1) * lw;
     return {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6,
       laneTokens: spec.approachLanes.slice(),
-      throughTokens, n, hasBay, medianWidth,
+      throughTokens, n, hasBay, bayCount, medianWidth,
       near: throughTokens.map((_, k) => firstNear + k * lw),
       far: throughTokens.map((_, k) => firstFar + k * lw),
-      bayNear: firstNear - lw,
+      bayNear: firstNear - bayCount * lw,   // centre of the innermost bay lane
+      bayOffsets: Array.from({ length: bayCount }, (_, i) => firstNear - (bayCount - i) * lw),
       halfNear: firstNear + (n - 0.5) * lw,
       halfFar: firstFar + (n - 0.5) * lw,
       bayLength: hasBay ? spec.leftBay.length : 0,
@@ -82,10 +91,17 @@ const Geometry = (function () {
     if (!road.hasBay) return 0;
     return smooth((c - road.taperStart) / (road.taperEnd - road.taperStart));
   }
-  // Lane-centre offset at distance c from the centre. lane = index or 'L'.
+  // Lane-centre offset at distance c from the centre.
+  // lane = through-lane index, or 'L0'/'L1' for bay lanes (inner to outer).
+  // Upstream of the taper the bay lanes run parallel, one lane left of the
+  // through lanes they merge from, so dual-left paths never cross each other.
   function laneOffset(road, lane, c) {
     const f = flare(road, c);
-    return lane === 'L' ? mix(road.bayNear, road.far[0], f) : mix(road.near[lane], road.far[lane], f);
+    if (typeof lane === 'string') {
+      const i = Number(lane.slice(1)) || 0, lw = road.near.length > 1 ? road.near[1] - road.near[0] : 3.6;
+      return mix(road.bayOffsets[i], road.far[0] - (road.bayCount - 1 - i) * lw, f);
+    }
+    return mix(road.near[lane], road.far[lane], f);
   }
   const halfWidth = (road, c) => mix(road.halfNear, road.halfFar, flare(road, c));
 
@@ -163,11 +179,13 @@ const Geometry = (function () {
 
     const path = {
       index: layout.paths.length,
-      id: spec.approach + '.' + spec.movement + (spec.movement === 'T' ? spec.entryLane : ''),
+      id: spec.approach + '.' + spec.movement + (spec.movement === 'T' ? spec.entryLane : (typeof spec.entryLane === 'string' ? spec.entryLane.slice(1) : '')),
       approach: spec.approach, movement: spec.movement,
       key: spec.approach + '.' + spec.movement,
       entryLane: spec.entryLane, exitLane: spec.exitLane, exitApproach,
-      upstreamLane: spec.entryLane === 'L' ? 0 : spec.entryLane,
+      // Bay lane i feeds from upstream lane i-(bayCount-1): the outer bay shares
+      // through lane 0 upstream, inner bays have their own upstream lane.
+      upstreamLane: typeof spec.entryLane === 'string' ? (Number(spec.entryLane.slice(1)) || 0) - (inRoad.bayCount - 1) : spec.entryLane,
       xs: Float64Array.from(xs), ys: Float64Array.from(ys), heading, curvature,
       length: (N - 1) * DS
     };
@@ -321,7 +339,11 @@ const Geometry = (function () {
       const A = APPROACHES[key], road = layout.roads[A.road];
       const crossing = layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
       const specs = [];
-      if (road.hasBay) specs.push({ movement: 'L', entryLane: 'L', exitLane: 0 });
+      // One path per bay lane: inner left to the inner receiving lane, outer
+      // left to the next one out, so dual lefts turn side by side.
+      for (let i = 0; i < road.bayCount; i++) {
+        specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.n - 1) });
+      }
       road.throughTokens.forEach((token, k) => {
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
         if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: k });

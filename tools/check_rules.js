@@ -2,7 +2,7 @@
  * check_rules.js
  * Purpose: run the simulation without a browser and look for anything a driver
  *          would call illegal or impossible.
- * Usage:   node tools/check_rules.js [first interval] [last interval]
+ * Usage:   node tools/check_rules.js [intersection id] [first interval] [last interval]
  *
  * First slides a car along every path to confirm it stays in its lane and off the
  * curb. Then plays each interval and checks for overlapping bodies, cars entering
@@ -17,8 +17,11 @@ const box = vm.createContext({ console });
 vm.runInContext(source, box);
 const { CONFIG, INTERSECTIONS, Geometry, Simulation } = box.X;
 
-const place = INTERSECTIONS[0];
-const first = Number(process.argv[2] || 0), last = Number(process.argv[3] || place.intervals.length - 1);
+const args = process.argv.slice(2);
+const place = INTERSECTIONS.find(p => p.id === args[0]) || INTERSECTIONS[0];
+if (args[0] === place.id) args.shift();
+const first = Number(args[0] || 0), last = Number(args[1] || place.intervals.length - 1);
+console.log(place.name);
 const L = CONFIG.car.length, W = CONFIG.car.width;
 
 function corners(o) {
