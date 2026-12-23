@@ -55,12 +55,13 @@ function checkLanes() {
           const A = Geometry.APPROACHES[key], road = layout.roads[A.road];
           const along = x * A.u[0] + y * A.u[1], off = x * A.r[0] + y * A.r[1];
           if ((leaving ? along : -along) < road.stop) continue;
-          const room = half - Math.abs(off - (leaving ? Geometry.exitLaneOffset(road, lane, Math.abs(along)) : Geometry.laneOffset(road, lane, Math.abs(along))));
+          const sec = road.directions[key];
+          const room = half - Math.abs(off - (leaving ? Geometry.exitLaneOffset(sec, lane, Math.abs(along)) : Geometry.laneOffset(sec, lane, Math.abs(along))));
           if (room < worst) { worst = room; where = p.id; }
         }
         // Curb corner: the road lies outside a circle of radius rc centred on the
         // corner lot. Anything beyond both curb lines and past that square is off the road.
-        const ax = Math.abs(x) - V.halfNear, ay = Math.abs(y) - H.halfNear;
+        const ax = Math.abs(x) - Geometry.legHalfNear(layout, y < 0 ? 'N' : 'S'), ay = Math.abs(y) - Geometry.legHalfNear(layout, x > 0 ? 'E' : 'W');
         if (ax > 0 && ay > 0) {
           const room = ax < rc && ay < rc ? Math.hypot(rc - ax, rc - ay) - rc : -1;
           if (room < curb) { curb = room; curbWhere = p.id; }

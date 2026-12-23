@@ -11,9 +11,10 @@
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
  *                  "T", "R" (right-only lane), "TR", "LT", "LTR", and "BUS"
  *                  (bus-only lane: drawn with a diamond marking, no vehicle
- *                  paths, general traffic never uses it). Bay lanes exist in
- *                  both directions; lanes are mirrored, so "R"/"BUS" lanes
- *                  also appear on the opposing approach.
+ *                  paths, general traffic never uses it). Lanes mirror both
+ *                  directions unless approachLanesByDirection overrides one
+ *                  approach, e.g. { EB: [...], WB: [...] } (exit lanes can
+ *                  likewise differ via exitLanesByDirection).
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
  *                  approach lanes. Receiving lanes align with the
  *                  through-capable lanes ("T"-bearing lanes plus "BUS"), so
@@ -141,9 +142,13 @@ const INTERSECTIONS = [
         // has no vehicle-classification split, so no buses are animated
         // and no bus volumes are invented; the bus lane is drawn (diamond
         // marking) but stays empty, and general traffic never uses it.
-        // Engine mirrors lanes, so WB gets BUS and R lanes too (WB right
-        // demand ~0; WB through has one general lane).
+        // WB approach has only 2 lanes, no left turn, and no bus lane
+        // (Sagar, 23 Dec 2026, correcting our mirrored EB layout from a
+        // crop of our screenshot). Consistent with the count: WB lefts
+        // 5/day, rights ~1/15 min and through 88/15 min in the PM peak.
+        // Modelled as through + through/right.
         approachLanes: ['L', 'T', 'BUS', 'R'],
+        approachLanesByDirection: { WB: ['T', 'TR'] },
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }

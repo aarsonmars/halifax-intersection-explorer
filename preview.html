@@ -401,9 +401,10 @@ const CONFIG = {
  *                  "L" (left-only bay; repeat for dual lefts, e.g. ["L","L","T"]),
  *                  "T", "R" (right-only lane), "TR", "LT", "LTR", and "BUS"
  *                  (bus-only lane: drawn with a diamond marking, no vehicle
- *                  paths, general traffic never uses it). Bay lanes exist in
- *                  both directions; lanes are mirrored, so "R"/"BUS" lanes
- *                  also appear on the opposing approach.
+ *                  paths, general traffic never uses it). Lanes mirror both
+ *                  directions unless approachLanesByDirection overrides one
+ *                  approach, e.g. { EB: [...], WB: [...] } (exit lanes can
+ *                  likewise differ via exitLanesByDirection).
  *   exitLanes      receiving lanes; may differ from the number of non-"L"
  *                  approach lanes. Receiving lanes align with the
  *                  through-capable lanes ("T"-bearing lanes plus "BUS"), so
@@ -531,9 +532,13 @@ const INTERSECTIONS = [
         // has no vehicle-classification split, so no buses are animated
         // and no bus volumes are invented; the bus lane is drawn (diamond
         // marking) but stays empty, and general traffic never uses it.
-        // Engine mirrors lanes, so WB gets BUS and R lanes too (WB right
-        // demand ~0; WB through has one general lane).
+        // WB approach has only 2 lanes, no left turn, and no bus lane
+        // (Sagar, 23 Dec 2026, correcting our mirrored EB layout from a
+        // crop of our screenshot). Consistent with the count: WB lefts
+        // 5/day, rights ~1/15 min and through 88/15 min in the PM peak.
+        // Modelled as through + through/right.
         approachLanes: ['L', 'T', 'BUS', 'R'],
+        approachLanesByDirection: { WB: ['T', 'TR'] },
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 40, taper: 22 }
@@ -650,12 +655,12 @@ const Geometry = (function () {
   // --- Cross-section of one road --------------------------------------------
   // Lane offsets are distances from the road's centre to a lane centre, on the
   // driver's right. "near" = at the stop line, "far" = upstream of the flare.
-  function buildRoad(spec, cfg) {
+  function buildSection(spec, tokens, cfg) {
     const lw = cfg.road.laneWidth;
     // Non-bay approach lanes, inner to curb. Despite the name this includes
     // right-only ("R") and bus-only ("BUS") lanes: they take road width and
     // get markings, but a "BUS" lane gets no vehicle paths (see buildLayout).
-    const throughTokens = spec.approachLanes.filter(t => t !== 'L');
+    const throughTokens = tokens.filter(t => t !== 'L');
     const n = throughTokens.length;
     // Lanes that continue through the box: general through lanes plus the
     // bus lane. A right-only lane does not continue; it merges into the
@@ -674,7 +679,7 @@ const Geometry = (function () {
     // for dual lefts (e.g. NB Connaught at Bayers). Both directions of the road
     // get the same bays; a direction with no left demand leaves them empty.
     let bayCount = 0;
-    while (spec.approachLanes[bayCount] === 'L') bayCount++;
+    while (tokens[bayCount] === 'L') bayCount++;
     const hasBay = bayCount > 0;
     const medianWidth = spec.median ? spec.median.width : 0;
     // A divided road carves its left bay out of the median, so through lanes run
@@ -687,7 +692,7 @@ const Geometry = (function () {
     return {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6,
-      laneTokens: spec.approachLanes.slice(),
+      laneTokens: tokens.slice(),
       throughTokens, n, throughCount, exitLanes, hasBay, bayCount, medianWidth, laneWidth: lw,
       near: throughTokens.map((_, k) => firstNear + k * lw),
       far: throughTokens.map((_, k) => firstFar + k * lw),
@@ -697,8 +702,35 @@ const Geometry = (function () {
       bayOffsets: Array.from({ length: bayCount }, (_, i) => firstNear - (bayCount - i) * lw),
       halfNear: firstNear + (n - 0.5) * lw,
       halfFar: firstFar + (n - 0.5) * lw,
+      exitHalfNear: firstNear + (throughCount - 0.5) * lw,
+      exitHalfFar: firstFar + (throughCount - 0.5) * lw,
       bayLength: hasBay ? spec.leftBay.length : 0,
       taperLength: hasBay ? spec.leftBay.taper : 0
+    };
+  }
+
+
+  // A road: one section per travel direction. approachLanes mirrors both
+  // directions; approachLanesByDirection overrides per approach key
+  // (e.g. Bayers EB L,T,BUS,R but WB only TR,BUS). Exit lanes are per
+  // direction too (exitLanesByDirection), defaulting to exitLanes.
+  function buildRoad(spec, cfg, dirKeys) {
+    const directions = {};
+    for (const key of dirKeys) {
+      const tokens = (spec.approachLanesByDirection && spec.approachLanesByDirection[key]) || spec.approachLanes;
+      const sec = buildSection(Object.assign({}, spec, {
+        exitLanes: (spec.exitLanesByDirection && spec.exitLanesByDirection[key]) || spec.exitLanes
+      }), tokens, cfg);
+      directions[key] = sec;
+    }
+    const secs = Object.values(directions);
+    return {
+      name: spec.name, shortName: spec.shortName || spec.name,
+      speed: spec.speedKmh / 3.6, directions,
+      medianWidth: spec.median ? spec.median.width : 0,
+      laneWidth: cfg.road.laneWidth,
+      halfNear: Math.max(...secs.map(x => Math.max(x.halfNear, x.exitHalfNear))),
+      halfFar: Math.max(...secs.map(x => Math.max(x.halfFar, x.exitHalfFar)))
     };
   }
 
@@ -709,21 +741,23 @@ const Geometry = (function () {
     road.crosswalkIn = road.boxEdge + r.crosswalkSetback;
     road.crosswalkOut = road.crosswalkIn + r.crosswalkWidth;
     road.stop = road.crosswalkOut + r.stopLineSetback;
-    road.taperStart = road.stop + road.bayLength;
-    road.taperEnd = road.taperStart + road.taperLength;
+    for (const sec of Object.values(road.directions)) {
+      sec.taperStart = road.stop + sec.bayLength;
+      sec.taperEnd = sec.taperStart + sec.taperLength;
+    }
   }
 
   // Flare progress at distance c from the centre: 0 beside the bay, 1 upstream.
-  function flare(road, c) {
-    if (!road.hasBay) return 0;
-    return smooth((c - road.taperStart) / (road.taperEnd - road.taperStart));
+  function flare(sec, c) {
+    if (!sec.hasBay) return 0;
+    return smooth((c - sec.taperStart) / (sec.taperEnd - sec.taperStart));
   }
   // Lane-centre offset at distance c from the centre.
   // lane = through-lane index, or 'L0'/'L1' for bay lanes (inner to outer).
   // Upstream of the taper the bay lanes run parallel, one lane left of the
   // through lanes they merge from, so dual-left paths never cross each other.
-  function laneOffset(road, lane, c) {
-    const f = flare(road, c);
+  function laneOffset(sec, lane, c) {
+    const road = sec, f = flare(sec, c);
     if (typeof lane === 'string') {
       const i = Number(lane.slice(1)) || 0, lw = road.laneWidth;
       return mix(road.bayOffsets[i], road.far[0] - (road.bayCount - 1 - i) * lw, f);
@@ -731,17 +765,25 @@ const Geometry = (function () {
     return mix(road.near[lane], road.far[lane], f);
   }
   // Receiving-lane centre offset at distance c from the centre (exit side).
-  function exitLaneOffset(road, lane, c) {
-    return mix(road.exitNear[lane], road.exitFar[lane], flare(road, c));
+  function exitLaneOffset(sec, lane, c) {
+    return mix(sec.exitNear[lane], sec.exitFar[lane], flare(sec, c));
   }
-  const halfWidth = (road, c) => mix(road.halfNear, road.halfFar, flare(road, c));
+  const sectionHalf = (sec, c) => mix(sec.halfNear, sec.halfFar, flare(sec, c));
+  const exitHalf = (sec, c) => mix(sec.exitHalfNear, sec.exitHalfFar, flare(sec, c));
+  // Pavement half-width of one leg: entering section on one side,
+  // leaving (receiving) section on the other; they may differ.
+  function halfWidth(layout, leg, c) {
+    const L = LEGS[leg], road = layout.roads[L.road];
+    return Math.max(sectionHalf(road.directions[L.entering], c), exitHalf(road.directions[L.leaving], c));
+  }
+  const legHalfNear = (layout, leg) => halfWidth(layout, leg, 0);
 
   // --- Path builder -----------------------------------------------------------
   // Entry lane -> (straight | constant-radius arc) -> exit lane, then resampled
   // to even spacing so that s is true distance along the path.
   function buildPath(spec, layout, cfg) {
     const A = APPROACHES[spec.approach];
-    const inRoad = layout.roads[A.road];
+    const inRoad = layout.roads[A.road], inSec = inRoad.directions[spec.approach];
     const raw = [];
     const fine = 0.05;
     const put = (frame, along, off) => raw.push([
@@ -753,20 +795,20 @@ const Geometry = (function () {
 
     if (spec.movement === 'T') {
       for (let a = start; a <= cfg.road.downstreamLength; a += fine) {
-        put(A, a, a < 0 ? laneOffset(inRoad, spec.entryLane, -a) : exitLaneOffset(inRoad, spec.exitLane, a));
+        put(A, a, a < 0 ? laneOffset(inSec, spec.entryLane, -a) : exitLaneOffset(inSec, spec.exitLane, a));
       }
     } else {
       const isLeft = spec.movement === 'L';
       exitApproach = isLeft ? A.left : A.right;
       const B = APPROACHES[exitApproach];
-      const outRoad = layout.roads[B.road];
+      const outRoad = layout.roads[B.road], outSec = outRoad.directions[exitApproach];
       const R = isLeft ? cfg.road.leftTurnRadius : cfg.road.rightTurnRadius;
-      const inOff = laneOffset(inRoad, spec.entryLane, inRoad.stop);
-      const outOff = exitLaneOffset(outRoad, spec.exitLane, outRoad.stop);
+      const inOff = laneOffset(inSec, spec.entryLane, inRoad.stop);
+      const outOff = exitLaneOffset(outSec, spec.exitLane, outRoad.stop);
       // The exit lane's centreline crosses ours at this distance along A.
       const corner = isLeft ? outOff : -outOff;
       const arcStart = corner - R;
-      for (let a = start; a < arcStart; a += fine) put(A, a, laneOffset(inRoad, spec.entryLane, Math.abs(a)));
+      for (let a = start; a < arcStart; a += fine) put(A, a, laneOffset(inSec, spec.entryLane, Math.abs(a)));
       const side = isLeft ? -1 : 1;                            // turn centre: left or right of us
       const steps = Math.ceil(R * Math.PI / 2 / fine);
       for (let i = 0; i <= steps; i++) {
@@ -776,7 +818,7 @@ const Geometry = (function () {
       // Leave the arc on the exit lane's centreline.
       const arcEnd = isLeft ? R - inOff : inOff + R;
       for (let b = arcEnd + fine; b <= cfg.road.downstreamLength; b += fine) {
-        put(B, b, exitLaneOffset(outRoad, spec.exitLane, b));
+        put(B, b, exitLaneOffset(outSec, spec.exitLane, b));
       }
     }
 
@@ -816,7 +858,7 @@ const Geometry = (function () {
       entryLane: spec.entryLane, exitLane: spec.exitLane, exitApproach,
       // Bay lane i feeds from upstream lane i-(bayCount-1): the outer bay shares
       // through lane 0 upstream, inner bays have their own upstream lane.
-      upstreamLane: typeof spec.entryLane === 'string' ? (Number(spec.entryLane.slice(1)) || 0) - (inRoad.bayCount - 1) : spec.entryLane,
+      upstreamLane: typeof spec.entryLane === 'string' ? (Number(spec.entryLane.slice(1)) || 0) - (inSec.bayCount - 1) : spec.entryLane,
       xs: Float64Array.from(xs), ys: Float64Array.from(ys), heading, curvature,
       length: (N - 1) * DS
     };
@@ -951,8 +993,8 @@ const Geometry = (function () {
   // --- Layout -----------------------------------------------------------------------
   function buildLayout(intersection, cfg) {
     const layout = { id: intersection.id, roads: {}, crosswalks: {}, paths: [], pathsByKey: {}, ds: DS };
-    layout.roads.vertical = buildRoad(intersection.roads.vertical, cfg);
-    layout.roads.horizontal = buildRoad(intersection.roads.horizontal, cfg);
+    layout.roads.vertical = buildRoad(intersection.roads.vertical, cfg, ['NB', 'SB']);
+    layout.roads.horizontal = buildRoad(intersection.roads.horizontal, cfg, ['EB', 'WB']);
     finishRoad(layout.roads.vertical, layout.roads.horizontal, cfg);
     finishRoad(layout.roads.horizontal, layout.roads.vertical, cfg);
 
@@ -962,18 +1004,19 @@ const Geometry = (function () {
         leg: id, out: leg.out, axis: leg.road === 'vertical' ? 'x' : 'y',
         inner: road.crosswalkIn, outer: road.crosswalkOut,
         mid: (road.crosswalkIn + road.crosswalkOut) / 2,
-        half: road.halfNear
+        half: legHalfNear(layout, id)
       };
     }
 
     for (const key of intersection.approachKeys) {
-      const A = APPROACHES[key], road = layout.roads[A.road];
-      const crossing = layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
+      const A = APPROACHES[key], road = layout.roads[A.road].directions[key];
+      const crossingRoad = layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
+      const crossingFor = dir => crossingRoad.directions[dir];
       const specs = [];
       // One path per bay lane: inner left to the inner receiving lane, outer
       // left to the next one out, so dual lefts turn side by side.
       for (let i = 0; i < road.bayCount; i++) {
-        specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossing.exitLanes - 1) });
+        specs.push({ movement: 'L', entryLane: 'L' + i, exitLane: Math.min(i, crossingFor(A.left).exitLanes - 1) });
       }
       let throughRank = 0;   // this lane's order among through-capable lanes
       road.throughTokens.forEach((token, k) => {
@@ -983,7 +1026,7 @@ const Geometry = (function () {
         if (token === 'BUS') { throughRank++; return; }
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
         if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, throughRank + road.exitLanes - road.throughCount)) });
-        if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.exitLanes - 1 });
+        if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossingFor(A.right).exitLanes - 1 });
         if (token.includes('T')) throughRank++;
       });
       for (const spec of specs) {
@@ -1023,7 +1066,7 @@ const Geometry = (function () {
 
   const sampleIndex = s => Math.max(0, Math.round(s / DS));
 
-  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, flare, sampleIndex };
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, flare, sampleIndex };
 })();
 </script>
   <script>
@@ -1696,18 +1739,19 @@ const Renderer = (function () {
     function outline(c, grow) {
       const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 140;
       const rc = cfg.road.curbRadius, r = Math.max(0.1, rc - grow);
-      const vx = d => G.halfWidth(V, d) + grow, hy = d => G.halfWidth(H, d) + grow;
+      const vx = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow, hy = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow;
       const steps = [];
       for (let d = far; d > 0; d -= 1) steps.push(d);
       // Trace one quadrant from the vertical leg round to the horizontal leg.
       const quadrant = (sx, sy, inward) => {
-        const cx = V.halfNear + rc, cy = H.halfNear + rc, pts = [];
-        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(d), sy * d]));
+        const vLeg = sy < 0 ? 'N' : 'S', hLeg = sx > 0 ? 'E' : 'W';
+        const cx = G.legHalfNear(sim.layout, vLeg) + rc, cy = G.legHalfNear(sim.layout, hLeg) + rc, pts = [];
+        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, d), sy * d]));
         for (let i = 0; i <= 14; i++) {
           const a = i / 14 * Math.PI / 2;
           pts.push([sx * (cx - r * Math.cos(a)), sy * (cy - r * Math.sin(a))]);
         }
-        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(d)]));
+        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, d)]));
         return inward ? pts : pts.reverse();
       };
       const all = [].concat(quadrant(1, -1, true), quadrant(1, 1, false), quadrant(-1, 1, true), quadrant(-1, -1, false));
@@ -1757,12 +1801,14 @@ const Renderer = (function () {
     }
 
     function paintLeg(c, leg) {
-      const road = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 130;
+      const roadAll = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 130;
+      const road = roadAll.directions[G.LEGS[leg].entering];       // approach section
+      const leaving = roadAll.directions[G.LEGS[leg].leaving];     // receiving section
       const lane = k => d => G.laneOffset(road, k, d);
 
       // Edge lines
       c.lineWidth = 0.12; c.strokeStyle = C.markingSoft; c.setLineDash([]);
-      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(road, d) - 0.35), road.stop, far);
+      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(sim.layout, leg, d) - 0.35), roadAll.stop, far);
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
@@ -1775,43 +1821,43 @@ const Renderer = (function () {
         // dashed between ordinary lanes.
         const solid = road.throughTokens[k + 1] === 'R' || road.throughTokens[k] === 'BUS' || road.throughTokens[k + 1] === 'BUS';
         c.setLineDash(solid ? [] : [3, 4.5]);
-        strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
+        strokeAlong(c, at, d => lane(k)(d) + lw / 2, roadAll.stop, far);
       }
-      for (let k = 0; k < road.exitLanes - 1; k++) {
+      for (let k = 0; k < leaving.exitLanes - 1; k++) {
         c.setLineDash([3, 4.5]);
-        strokeAlong(c, at, d => -(G.exitLaneOffset(road, k, d) + lw / 2), road.stop, far);
+        strokeAlong(c, at, d => -(G.exitLaneOffset(leaving, k, d) + lw / 2), roadAll.stop, far);
       }
       // Solid line beside the left-turn bay(s); dashed line between dual lefts
       if (road.hasBay) {
         c.setLineDash([]);
-        strokeAlong(c, at, d => lane(0)(d) - lw / 2, road.stop, road.taperStart);
+        strokeAlong(c, at, d => lane(0)(d) - lw / 2, roadAll.stop, road.taperStart);
         for (let i = 0; i < road.bayCount - 1; i++) {
           c.setLineDash([3, 4.5]);
-          strokeAlong(c, at, d => road.bayOffsets[i] + lw / 2, road.stop, road.taperStart);
+          strokeAlong(c, at, d => road.bayOffsets[i] + lw / 2, roadAll.stop, road.taperStart);
         }
       }
       c.setLineDash([]);
 
-      if (road.medianWidth) paintMedian(c, road, at);
+      if (roadAll.medianWidth) paintMedian(c, roadAll, road, at);
       else {
         // Double yellow: beside the bay it sits left of the bay, upstream it is central.
         const centre = d => road.hasBay ? -(lw / 2) * (1 - G.flare(road, d)) : 0;
         c.strokeStyle = C.centreline; c.lineWidth = 0.13;
-        for (const e of [-0.17, 0.17]) strokeAlong(c, at, d => centre(d) + e, road.stop, far);
+        for (const e of [-0.17, 0.17]) strokeAlong(c, at, d => centre(d) + e, roadAll.stop, far);
       }
 
       // Stop line, approach side only
       const inner = road.hasBay ? road.bayNear - lw / 2 : road.near[0] - lw / 2;
-      quad(c, at, road.stop - 0.42, road.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
+      quad(c, at, roadAll.stop - 0.42, roadAll.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
       paintZebra(c, leg, C.zebra);
 
       // Lane-use arrows (diamond marking in a bus lane instead)
       const spots = road.bayLength > 35 ? [6.5, 27] : [6.5];
       for (const back of spots) {
-        road.bayOffsets.forEach(o => paintArrow(c, at, road.stop + back, o, 'L'));
+        road.bayOffsets.forEach(o => paintArrow(c, at, roadAll.stop + back, o, 'L'));
         road.throughTokens.forEach((t, k) => {
-          if (t === 'BUS') paintDiamond(c, at, road.stop + back, road.near[k]);
-          else paintArrow(c, at, road.stop + back, road.near[k], t);
+          if (t === 'BUS') paintDiamond(c, at, roadAll.stop + back, road.near[k]);
+          else paintArrow(c, at, roadAll.stop + back, road.near[k], t);
         });
       }
     }
@@ -1832,9 +1878,9 @@ const Renderer = (function () {
 
     // Raised median: full width upstream, narrowing to a separator beside the
     // bay, with a rounded nose set back behind the stop line.
-    function paintMedian(c, road, at) {
-      const lw = cfg.road.laneWidth, half = road.medianWidth / 2, far = 130;
-      const nose = road.stop + cfg.road.medianNoseSetback;
+    function paintMedian(c, roadAll, road, at) {
+      const lw = cfg.road.laneWidth, half = roadAll.medianWidth / 2, far = 130;
+      const nose = roadAll.stop + cfg.road.medianNoseSetback;
       const left = -half + 0.2;                                // exit side
       const right = d => (road.hasBay ? road.bayNear - lw / 2 + (half - (road.bayNear - lw / 2)) * G.flare(road, d) : half) - 0.2;
       const mid = (left + right(nose)) / 2, r = (right(nose) - left) / 2;
@@ -1937,7 +1983,7 @@ const Renderer = (function () {
     function headPosition(key) {
       const A = G.APPROACHES[key], road = sim.layout.roads[A.road];
       const cross = sim.layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
-      const along = cross.halfNear + cfg.road.curbRadius + 3.4, off = road.halfNear + cfg.road.curbRadius + 3.4;
+      const along = cross.halfNear + cfg.road.curbRadius + 3.4, off = G.legHalfNear(sim.layout, A.leg) + cfg.road.curbRadius + 3.4;
       return { x: A.u[0] * along + A.r[0] * off, y: A.u[1] * along + A.r[1] * off };
     }
     const hasLeftHead = key => sim.signal.phases.some(p => p.go.includes(key + '.L'));
@@ -1982,10 +2028,10 @@ const Renderer = (function () {
       }
       // A coloured bar at each stop line repeats the state lane by lane.
       for (const leg in G.LEGS) {
-        const key = G.LEGS[leg].entering, road = sim.layout.roads[G.LEGS[leg].road], at = frame(leg);
+        const key = G.LEGS[leg].entering, roadAll = sim.layout.roads[G.LEGS[leg].road], road = roadAll.directions[key], at = frame(leg);
         const bar = (offset, state) => {
           const colour = state === 'red' ? C.signalRed : state === 'amber' ? C.signalAmber : C.signalGreen;
-          const w = cfg.road.laneWidth / 2 - 0.45, d0 = road.stop - 0.98, d1 = road.stop - 0.6;
+          const w = cfg.road.laneWidth / 2 - 0.45, d0 = roadAll.stop - 0.98, d1 = roadAll.stop - 0.6;
           if (state === 'yield') {                             // permissive: broken bar
             for (const [a, b] of [[-w, -w * 0.4], [-w * 0.3, w * 0.3], [w * 0.4, w]]) quad(ctx, at, d0, d1, offset + a, offset + b, colour);
           } else quad(ctx, at, d0, d1, offset - w, offset + w, colour);

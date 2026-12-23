@@ -42,18 +42,19 @@ const Renderer = (function () {
     function outline(c, grow) {
       const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 140;
       const rc = cfg.road.curbRadius, r = Math.max(0.1, rc - grow);
-      const vx = d => G.halfWidth(V, d) + grow, hy = d => G.halfWidth(H, d) + grow;
+      const vx = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow, hy = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow;
       const steps = [];
       for (let d = far; d > 0; d -= 1) steps.push(d);
       // Trace one quadrant from the vertical leg round to the horizontal leg.
       const quadrant = (sx, sy, inward) => {
-        const cx = V.halfNear + rc, cy = H.halfNear + rc, pts = [];
-        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(d), sy * d]));
+        const vLeg = sy < 0 ? 'N' : 'S', hLeg = sx > 0 ? 'E' : 'W';
+        const cx = G.legHalfNear(sim.layout, vLeg) + rc, cy = G.legHalfNear(sim.layout, hLeg) + rc, pts = [];
+        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, d), sy * d]));
         for (let i = 0; i <= 14; i++) {
           const a = i / 14 * Math.PI / 2;
           pts.push([sx * (cx - r * Math.cos(a)), sy * (cy - r * Math.sin(a))]);
         }
-        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(d)]));
+        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, d)]));
         return inward ? pts : pts.reverse();
       };
       const all = [].concat(quadrant(1, -1, true), quadrant(1, 1, false), quadrant(-1, 1, true), quadrant(-1, -1, false));
@@ -103,12 +104,14 @@ const Renderer = (function () {
     }
 
     function paintLeg(c, leg) {
-      const road = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 130;
+      const roadAll = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 130;
+      const road = roadAll.directions[G.LEGS[leg].entering];       // approach section
+      const leaving = roadAll.directions[G.LEGS[leg].leaving];     // receiving section
       const lane = k => d => G.laneOffset(road, k, d);
 
       // Edge lines
       c.lineWidth = 0.12; c.strokeStyle = C.markingSoft; c.setLineDash([]);
-      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(road, d) - 0.35), road.stop, far);
+      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(sim.layout, leg, d) - 0.35), roadAll.stop, far);
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
@@ -121,43 +124,43 @@ const Renderer = (function () {
         // dashed between ordinary lanes.
         const solid = road.throughTokens[k + 1] === 'R' || road.throughTokens[k] === 'BUS' || road.throughTokens[k + 1] === 'BUS';
         c.setLineDash(solid ? [] : [3, 4.5]);
-        strokeAlong(c, at, d => lane(k)(d) + lw / 2, road.stop, far);
+        strokeAlong(c, at, d => lane(k)(d) + lw / 2, roadAll.stop, far);
       }
-      for (let k = 0; k < road.exitLanes - 1; k++) {
+      for (let k = 0; k < leaving.exitLanes - 1; k++) {
         c.setLineDash([3, 4.5]);
-        strokeAlong(c, at, d => -(G.exitLaneOffset(road, k, d) + lw / 2), road.stop, far);
+        strokeAlong(c, at, d => -(G.exitLaneOffset(leaving, k, d) + lw / 2), roadAll.stop, far);
       }
       // Solid line beside the left-turn bay(s); dashed line between dual lefts
       if (road.hasBay) {
         c.setLineDash([]);
-        strokeAlong(c, at, d => lane(0)(d) - lw / 2, road.stop, road.taperStart);
+        strokeAlong(c, at, d => lane(0)(d) - lw / 2, roadAll.stop, road.taperStart);
         for (let i = 0; i < road.bayCount - 1; i++) {
           c.setLineDash([3, 4.5]);
-          strokeAlong(c, at, d => road.bayOffsets[i] + lw / 2, road.stop, road.taperStart);
+          strokeAlong(c, at, d => road.bayOffsets[i] + lw / 2, roadAll.stop, road.taperStart);
         }
       }
       c.setLineDash([]);
 
-      if (road.medianWidth) paintMedian(c, road, at);
+      if (roadAll.medianWidth) paintMedian(c, roadAll, road, at);
       else {
         // Double yellow: beside the bay it sits left of the bay, upstream it is central.
         const centre = d => road.hasBay ? -(lw / 2) * (1 - G.flare(road, d)) : 0;
         c.strokeStyle = C.centreline; c.lineWidth = 0.13;
-        for (const e of [-0.17, 0.17]) strokeAlong(c, at, d => centre(d) + e, road.stop, far);
+        for (const e of [-0.17, 0.17]) strokeAlong(c, at, d => centre(d) + e, roadAll.stop, far);
       }
 
       // Stop line, approach side only
       const inner = road.hasBay ? road.bayNear - lw / 2 : road.near[0] - lw / 2;
-      quad(c, at, road.stop - 0.42, road.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
+      quad(c, at, roadAll.stop - 0.42, roadAll.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
       paintZebra(c, leg, C.zebra);
 
       // Lane-use arrows (diamond marking in a bus lane instead)
       const spots = road.bayLength > 35 ? [6.5, 27] : [6.5];
       for (const back of spots) {
-        road.bayOffsets.forEach(o => paintArrow(c, at, road.stop + back, o, 'L'));
+        road.bayOffsets.forEach(o => paintArrow(c, at, roadAll.stop + back, o, 'L'));
         road.throughTokens.forEach((t, k) => {
-          if (t === 'BUS') paintDiamond(c, at, road.stop + back, road.near[k]);
-          else paintArrow(c, at, road.stop + back, road.near[k], t);
+          if (t === 'BUS') paintDiamond(c, at, roadAll.stop + back, road.near[k]);
+          else paintArrow(c, at, roadAll.stop + back, road.near[k], t);
         });
       }
     }
@@ -178,9 +181,9 @@ const Renderer = (function () {
 
     // Raised median: full width upstream, narrowing to a separator beside the
     // bay, with a rounded nose set back behind the stop line.
-    function paintMedian(c, road, at) {
-      const lw = cfg.road.laneWidth, half = road.medianWidth / 2, far = 130;
-      const nose = road.stop + cfg.road.medianNoseSetback;
+    function paintMedian(c, roadAll, road, at) {
+      const lw = cfg.road.laneWidth, half = roadAll.medianWidth / 2, far = 130;
+      const nose = roadAll.stop + cfg.road.medianNoseSetback;
       const left = -half + 0.2;                                // exit side
       const right = d => (road.hasBay ? road.bayNear - lw / 2 + (half - (road.bayNear - lw / 2)) * G.flare(road, d) : half) - 0.2;
       const mid = (left + right(nose)) / 2, r = (right(nose) - left) / 2;
@@ -283,7 +286,7 @@ const Renderer = (function () {
     function headPosition(key) {
       const A = G.APPROACHES[key], road = sim.layout.roads[A.road];
       const cross = sim.layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
-      const along = cross.halfNear + cfg.road.curbRadius + 3.4, off = road.halfNear + cfg.road.curbRadius + 3.4;
+      const along = cross.halfNear + cfg.road.curbRadius + 3.4, off = G.legHalfNear(sim.layout, A.leg) + cfg.road.curbRadius + 3.4;
       return { x: A.u[0] * along + A.r[0] * off, y: A.u[1] * along + A.r[1] * off };
     }
     const hasLeftHead = key => sim.signal.phases.some(p => p.go.includes(key + '.L'));
@@ -328,10 +331,10 @@ const Renderer = (function () {
       }
       // A coloured bar at each stop line repeats the state lane by lane.
       for (const leg in G.LEGS) {
-        const key = G.LEGS[leg].entering, road = sim.layout.roads[G.LEGS[leg].road], at = frame(leg);
+        const key = G.LEGS[leg].entering, roadAll = sim.layout.roads[G.LEGS[leg].road], road = roadAll.directions[key], at = frame(leg);
         const bar = (offset, state) => {
           const colour = state === 'red' ? C.signalRed : state === 'amber' ? C.signalAmber : C.signalGreen;
-          const w = cfg.road.laneWidth / 2 - 0.45, d0 = road.stop - 0.98, d1 = road.stop - 0.6;
+          const w = cfg.road.laneWidth / 2 - 0.45, d0 = roadAll.stop - 0.98, d1 = roadAll.stop - 0.6;
           if (state === 'yield') {                             // permissive: broken bar
             for (const [a, b] of [[-w, -w * 0.4], [-w * 0.3, w * 0.3], [w * 0.4, w]]) quad(ctx, at, d0, d1, offset + a, offset + b, colour);
           } else quad(ctx, at, d0, d1, offset - w, offset + w, colour);
