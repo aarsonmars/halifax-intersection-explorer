@@ -1,0 +1,179 @@
+/*
+ * data.js
+ * Purpose: everything specific to one intersection: lanes, counts, signal plan.
+ * Exports (global): INTERSECTIONS
+ *
+ * Adding an intersection means adding one entry to this array. The geometry,
+ * simulation and drawing code all read from it.
+ *
+ * roads.vertical / roads.horizontal
+ *   approachLanes  lanes at the stop line, inner to curb. Allowed tokens:
+ *                  "L" (left-only bay, first position only), "T", "TR", "LT", "LTR"
+ *   exitLanes      receiving lanes; must equal the number of non-"L" approach
+ *                  lanes, so through traffic keeps its lane across the box
+ *   median         { width } of the raised median, or null for a painted centreline
+ *   leftBay        { length, taper } of the left-turn bay
+ *
+ * intervals[].counts[approach] = [right, through, left, u_turn, crosswalk users]
+ *   per 15 minutes, in the order of `approaches`. The last column is
+ *   pedestrians + bicycles on the crosswalk of that approach's own leg.
+ *
+ * signalPlan.phases run in order, each followed by amber and all-red
+ *   (CONFIG.signal). `go` = protected or unopposed movements, `yield` =
+ *   permissive lefts, `walk` = legs whose crosswalk is running (N/E/S/W),
+ *   `note` = the line shown in the signal panel. signalPlan.note is shown at
+ *   the foot of the page.
+ */
+const INTERSECTIONS = [
+  {
+    id: 'main-dunbrack',
+    name: 'Main Avenue \u00d7 Dunbrack Street',
+    roads: {
+      vertical: {
+        name: 'Dunbrack Street',
+        shortName: 'Dunbrack St',          // used on phones
+        speedKmh: 50,
+        approachLanes: ['L', 'T', 'TR'],
+        exitLanes: 2,
+        median: { width: 4.8 },
+        leftBay: { length: 22, taper: 20 }
+      },
+      horizontal: {
+        name: 'Main Avenue',
+        shortName: 'Main Ave',
+        speedKmh: 40,
+        approachLanes: ['L', 'TR'],
+        exitLanes: 1,
+        median: null,
+        leftBay: { length: 45, taper: 22 }
+      }
+    },
+    countDate: '18 December 2024',
+    sourceFile: '24TM858.pdf',
+    sourceName: 'Halifax Regional Municipality open data, Miovision turning-movement count',
+
+    // Illustrative timing. The phase ORDER and the protected Dunbrack lefts
+    // follow HRM's change of 28 February 2026; the seconds are our assumption.
+    signalPlan: {
+      note: 'It uses the fully protected Dunbrack left turns that HRM introduced on 28 February 2026, after this count was taken.',
+      startPhase: 'dunbrack-through',    // phase showing when an interval opens
+      phases: [
+        { id: 'dunbrack-left', name: 'Dunbrack left arrow', green: 8,
+          go: ['NB.L', 'SB.L'], yield: [], walk: [],
+          note: 'Lefts only, on the arrow. Few cars use it: Dunbrack\u2019s lefts are light all day.' },
+        { id: 'dunbrack-through', name: 'Dunbrack through', green: 24,
+          go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: [], walk: ['E', 'W'],
+          note: 'Dunbrack lefts held on red. Turning cars yield to people crossing Main.' },
+        { id: 'main', name: 'Main Avenue', green: 40,
+          go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: ['EB.L', 'WB.L'], walk: ['N', 'S'],
+          note: 'Main lefts wait in the box for a gap, then clear on amber.' }
+      ]
+    },
+
+    approaches: ["Southbound Dunbrack St", "Westbound Main Ave", "Northbound Dunbrack St", "Eastbound Main Ave"],
+    approachKeys: ['SB', 'WB', 'NB', 'EB'],
+    intervals: [
+      {"start": "07:00", "period": "AM", "counts": [[15, 52, 5, 0, 1], [6, 29, 30, 0, 3], [54, 52, 5, 0, 3], [6, 49, 16, 0, 4]]},
+      {"start": "07:15", "period": "AM", "counts": [[18, 60, 7, 0, 0], [1, 40, 25, 0, 2], [82, 58, 4, 0, 0], [15, 77, 19, 0, 1]]},
+      {"start": "07:30", "period": "AM", "counts": [[16, 72, 5, 0, 5], [5, 39, 30, 0, 9], [92, 65, 0, 0, 2], [16, 67, 22, 0, 4]]},
+      {"start": "07:45", "period": "AM", "counts": [[28, 89, 5, 0, 40], [5, 65, 29, 0, 48], [66, 67, 2, 0, 27], [15, 107, 15, 0, 7]]},
+      {"start": "08:00", "period": "AM", "counts": [[26, 76, 6, 0, 17], [3, 73, 40, 0, 38], [50, 80, 2, 0, 28], [10, 94, 19, 0, 14]]},
+      {"start": "08:15", "period": "AM", "counts": [[23, 94, 6, 0, 13], [6, 73, 32, 0, 14], [48, 104, 4, 0, 14], [11, 85, 20, 0, 9]]},
+      {"start": "08:30", "period": "AM", "counts": [[18, 91, 8, 0, 6], [3, 68, 30, 0, 4], [45, 102, 5, 0, 3], [18, 54, 20, 0, 2]]},
+      {"start": "08:45", "period": "AM", "counts": [[27, 85, 4, 0, 3], [7, 77, 38, 0, 2], [39, 103, 3, 0, 0], [16, 53, 33, 0, 2]]},
+      {"start": "11:00", "period": "Midday", "counts": [[45, 77, 9, 0, 1], [7, 55, 31, 0, 12], [28, 109, 6, 0, 1], [7, 47, 38, 0, 1]]},
+      {"start": "11:15", "period": "Midday", "counts": [[39, 101, 8, 0, 4], [6, 65, 36, 0, 51], [25, 103, 3, 1, 2], [7, 59, 34, 0, 0]]},
+      {"start": "11:30", "period": "Midday", "counts": [[42, 89, 6, 0, 6], [11, 70, 40, 1, 3], [30, 96, 3, 1, 7], [6, 55, 41, 0, 3]]},
+      {"start": "11:45", "period": "Midday", "counts": [[46, 94, 6, 0, 1], [13, 68, 33, 0, 1], [37, 124, 4, 0, 11], [7, 54, 49, 0, 4]]},
+      {"start": "12:00", "period": "Midday", "counts": [[35, 88, 4, 0, 8], [13, 65, 31, 0, 17], [21, 98, 9, 0, 7], [14, 68, 54, 0, 8]]},
+      {"start": "12:15", "period": "Midday", "counts": [[31, 106, 5, 0, 5], [13, 68, 28, 0, 5], [48, 122, 17, 0, 3], [7, 58, 37, 0, 2]]},
+      {"start": "12:30", "period": "Midday", "counts": [[44, 91, 5, 0, 2], [12, 71, 41, 0, 4], [26, 97, 7, 0, 9], [9, 68, 49, 0, 0]]},
+      {"start": "12:45", "period": "Midday", "counts": [[41, 83, 9, 0, 3], [12, 73, 32, 0, 3], [21, 147, 5, 0, 2], [9, 70, 41, 0, 0]]},
+      {"start": "16:00", "period": "PM", "counts": [[50, 135, 5, 0, 8], [12, 83, 67, 0, 2], [44, 143, 9, 0, 4], [9, 76, 60, 0, 3]]},
+      {"start": "16:15", "period": "PM", "counts": [[40, 113, 10, 0, 10], [6, 85, 65, 0, 15], [53, 136, 8, 0, 4], [13, 74, 60, 0, 9]]},
+      {"start": "16:30", "period": "PM", "counts": [[39, 123, 5, 0, 8], [9, 81, 72, 0, 4], [35, 111, 11, 0, 5], [23, 64, 48, 0, 3]]},
+      {"start": "16:45", "period": "PM", "counts": [[45, 104, 6, 1, 10], [14, 96, 49, 0, 11], [47, 141, 8, 0, 3], [16, 83, 67, 0, 0]]},
+      {"start": "17:00", "period": "PM", "counts": [[49, 106, 4, 1, 8], [6, 81, 66, 0, 10], [58, 122, 4, 0, 6], [15, 67, 67, 0, 0]]},
+      {"start": "17:15", "period": "PM", "counts": [[35, 111, 1, 2, 6], [11, 91, 75, 0, 4], [50, 142, 9, 1, 4], [12, 78, 71, 0, 3]]},
+      {"start": "17:30", "period": "PM", "counts": [[52, 114, 5, 0, 1], [3, 74, 47, 0, 1], [52, 144, 7, 1, 3], [14, 75, 56, 0, 2]]},
+      {"start": "17:45", "period": "PM", "counts": [[34, 111, 2, 0, 14], [9, 69, 36, 0, 8], [47, 138, 9, 0, 8], [6, 74, 45, 0, 5]]}
+    ]
+  },
+  {
+    id: 'bayers-connaught',
+    name: 'Bayers Road \u00d7 Connaught Avenue',
+    roads: {
+      vertical: {
+        name: 'Connaught Avenue',
+        shortName: 'Connaught Ave',
+        speedKmh: 50,
+        approachLanes: ['L', 'T', 'TR'],
+        exitLanes: 2,
+        median: { width: 4.8 },
+        leftBay: { length: 45, taper: 22 }
+      },
+      horizontal: {
+        name: 'Bayers Road',
+        shortName: 'Bayers Rd',
+        speedKmh: 50,
+        approachLanes: ['L', 'T', 'TR'],
+        exitLanes: 2,
+        median: { width: 4.8 },
+        leftBay: { length: 40, taper: 22 }
+      }
+    },
+    countDate: '22 October 2024',
+    sourceFile: '24TM690.pdf',
+    sourceName: 'Halifax Regional Municipality open data, Miovision turning-movement count',
+
+    // Illustrative timing, not the city's. Lefts are protected because the
+    // NB Connaught left (7,865/day) and EB Bayers left (3,758/day) cannot
+    // turn permissively against these through volumes. SB Connaught and
+    // WB Bayers lefts are effectively prohibited in the count (2 and 5/day).
+    signalPlan: {
+      note: 'Timing is illustrative. Protected lefts are inferred from the counted volumes; the real phasing was not verified.',
+      startPhase: 'bayers-through',
+      phases: [
+        { id: 'lefts', name: 'Connaught NB + Bayers EB left arrows', green: 30,
+          go: ['NB.L', 'EB.L'], yield: [], walk: [],
+          note: 'The two heavy lefts turn together on the arrow. NB Connaught left is the single biggest turn here.' },
+        { id: 'bayers-through', name: 'Bayers Road through', green: 35,
+          go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: [], walk: ['N', 'S'],
+          note: 'Bayers through traffic, including the heavy EB right turn onto Connaught southbound.' },
+        { id: 'connaught-through', name: 'Connaught Avenue through', green: 25,
+          go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: [], walk: ['E', 'W'],
+          note: 'Connaught through and right turns. There is effectively no SB left turn.' }
+      ]
+    },
+
+    approaches: ["Southbound Connaught Ave", "Westbound Bayers Rd", "Northbound Connaught Ave", "Eastbound Bayers Rd"],
+    approachKeys: ['SB', 'WB', 'NB', 'EB'],
+    intervals: [
+      {"start": "07:00", "period": "AM", "counts": [[26, 33, 0, 0, 1], [3, 72, 0, 0, 2], [10, 73, 42, 0, 0], [186, 170, 82, 1, 3]]},
+      {"start": "07:15", "period": "AM", "counts": [[49, 50, 0, 0, 3], [4, 77, 0, 0, 1], [12, 63, 80, 0, 1], [190, 165, 81, 0, 1]]},
+      {"start": "07:30", "period": "AM", "counts": [[45, 41, 0, 0, 2], [7, 90, 0, 0, 2], [4, 60, 81, 0, 3], [200, 170, 68, 0, 0]]},
+      {"start": "07:45", "period": "AM", "counts": [[54, 72, 0, 0, 1], [12, 94, 0, 0, 1], [11, 71, 87, 0, 1], [202, 160, 85, 0, 1]]},
+      {"start": "08:00", "period": "AM", "counts": [[47, 57, 0, 0, 6], [3, 103, 0, 0, 10], [8, 65, 87, 0, 11], [211, 137, 77, 0, 5]]},
+      {"start": "08:15", "period": "AM", "counts": [[56, 64, 0, 0, 1], [3, 124, 0, 0, 4], [10, 70, 115, 0, 4], [157, 142, 86, 0, 1]]},
+      {"start": "08:30", "period": "AM", "counts": [[53, 64, 0, 0, 5], [2, 106, 0, 0, 7], [2, 61, 115, 0, 8], [194, 165, 73, 0, 1]]},
+      {"start": "08:45", "period": "AM", "counts": [[70, 78, 0, 0, 5], [4, 108, 0, 0, 8], [12, 75, 106, 0, 9], [191, 149, 83, 0, 7]]},
+      {"start": "11:00", "period": "Midday", "counts": [[62, 53, 0, 0, 5], [1, 122, 0, 0, 6], [6, 34, 121, 0, 7], [172, 105, 62, 0, 5]]},
+      {"start": "11:15", "period": "Midday", "counts": [[57, 41, 0, 0, 2], [2, 142, 0, 0, 4], [6, 41, 104, 0, 9], [149, 101, 50, 1, 4]]},
+      {"start": "11:30", "period": "Midday", "counts": [[76, 55, 0, 0, 3], [2, 130, 0, 0, 3], [8, 53, 114, 0, 10], [173, 122, 65, 0, 1]]},
+      {"start": "11:45", "period": "Midday", "counts": [[67, 59, 0, 0, 7], [8, 153, 0, 0, 2], [12, 50, 124, 0, 6], [175, 115, 63, 0, 3]]},
+      {"start": "12:00", "period": "Midday", "counts": [[74, 54, 0, 0, 2], [3, 135, 0, 0, 3], [7, 57, 106, 0, 6], [165, 91, 57, 0, 0]]},
+      {"start": "12:15", "period": "Midday", "counts": [[75, 53, 0, 0, 1], [11, 135, 0, 0, 3], [5, 56, 120, 0, 6], [173, 107, 65, 0, 1]]},
+      {"start": "12:30", "period": "Midday", "counts": [[63, 66, 0, 0, 5], [5, 135, 0, 0, 6], [6, 46, 106, 0, 8], [192, 109, 74, 0, 2]]},
+      {"start": "12:45", "period": "Midday", "counts": [[63, 49, 0, 0, 4], [2, 138, 0, 0, 9], [8, 40, 111, 0, 6], [148, 94, 52, 0, 1]]},
+      {"start": "16:00", "period": "PM", "counts": [[116, 59, 0, 0, 1], [1, 88, 0, 0, 2], [3, 54, 212, 0, 4], [127, 102, 65, 0, 4]]},
+      {"start": "16:15", "period": "PM", "counts": [[106, 51, 0, 0, 13], [1, 100, 0, 0, 3], [1, 62, 215, 0, 5], [171, 112, 62, 0, 2]]},
+      {"start": "16:30", "period": "PM", "counts": [[113, 53, 0, 0, 3], [2, 121, 0, 0, 2], [3, 49, 210, 0, 16], [177, 102, 34, 1, 4]]},
+      {"start": "16:45", "period": "PM", "counts": [[100, 66, 0, 0, 8], [1, 125, 0, 0, 2], [5, 35, 219, 0, 6], [149, 111, 53, 0, 4]]},
+      {"start": "17:00", "period": "PM", "counts": [[87, 57, 0, 0, 5], [1, 101, 0, 0, 1], [1, 53, 227, 0, 2], [136, 107, 56, 0, 4]]},
+      {"start": "17:15", "period": "PM", "counts": [[98, 67, 0, 0, 5], [1, 136, 0, 0, 1], [9, 46, 206, 0, 9], [170, 110, 48, 0, 2]]},
+      {"start": "17:30", "period": "PM", "counts": [[85, 52, 0, 0, 5], [3, 138, 0, 0, 5], [5, 51, 209, 0, 5], [183, 127, 48, 0, 2]]},
+      {"start": "17:45", "period": "PM", "counts": [[76, 69, 0, 0, 8], [4, 156, 0, 0, 5], [2, 48, 197, 0, 6], [202, 107, 44, 0, 2]]}
+    ]
+  }
+
+];

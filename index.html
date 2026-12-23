@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- index.html: page structure only. Styling is in css/styles.css, behaviour in js/. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Main Avenue × Dunbrack Street | Halifax Intersection Operations Explorer</title>
+  <meta name="description" content="A Halifax turning-movement count, animated car by car through a working signalized intersection.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="page">
+
+    <header class="masthead">
+      <div class="masthead-title">
+        <p class="eyebrow">Halifax Intersection Operations Explorer</p>
+        <h1 id="title">Main Avenue × Dunbrack Street</h1>
+        <p class="lede">Traffic counted on <span id="count-date">18 December 2024</span>, played one car at a time.</p>
+      </div>
+      <dl class="readout">
+        <div class="readout-clock"><dt>Time of day</dt><dd id="clock">16:00:00</dd></div>
+        <div><dt id="period-label">PM interval</dt><dd id="interval-label">16:00–16:15</dd></div>
+        <div><dt>Vehicles in 15 min</dt><dd id="vehicle-count">693</dd></div>
+        <div><dt>On crosswalks</dt><dd id="walker-count">17</dd></div>
+      </dl>
+    </header>
+
+    <nav class="switcher" id="switcher" aria-label="Choose intersection"></nav>
+
+    <section class="stage" aria-label="Animated intersection">
+      <canvas id="scene" role="img" aria-label="Top-down animation of traffic at the intersection"></canvas>
+
+      <div class="panel phase" id="phase-panel">
+        <p class="phase-name"><span class="phase-dot" id="phase-dot"></span><span id="phase-name">Dunbrack through</span></p>
+        <p class="phase-stage"><span id="phase-stage">Green</span> <span id="phase-countdown" class="numeral">24 s</span></p>
+        <div class="cycle" id="cycle" aria-hidden="true"></div>
+        <p class="phase-note" id="phase-note"></p>
+        <p class="phase-note disclaimer">Signal timing is illustrative.</p>
+      </div>
+
+      <div class="panel legend">
+        <p class="legend-title">One car is one counted vehicle</p>
+        <p class="legend-key">Its roof stripe shows where it is going.</p>
+        <ul>
+          <li><span class="swatch through"></span>Through</li>
+          <li><span class="swatch right"></span>Right turn</li>
+          <li><span class="swatch left"></span>Left turn</li>
+          <li><span class="swatch walker"></span>Pedestrian</li>
+        </ul>
+        <p class="legend-key">Bars at the stop lines repeat each lane’s signal. A broken green bar means yield, then turn.</p>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Playback controls">
+      <button type="button" id="play" class="play" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        <span id="play-text">Pause</span>
+      </button>
+
+      <div class="timeline">
+        <div class="periods" id="periods" role="group" aria-label="Count period"></div>
+        <input type="range" id="interval" min="0" max="23" step="1" value="16" aria-label="15-minute interval">
+      </div>
+
+      <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
+    </section>
+
+
+    <section class="stats" aria-label="Count statistics">
+      <h2>The numbers behind the animation</h2>
+      <p class="stats-interval" id="stats-interval"></p>
+      <p class="stats-dominant" id="stats-dominant"></p>
+      <div class="stats-grid">
+        <table class="stats-table">
+          <caption>Vehicles per movement, selected 15 minutes</caption>
+          <thead><tr><th scope="col">Approach</th><th scope="col">Right</th><th scope="col">Through</th><th scope="col">Left</th><th scope="col">U-turn</th><th scope="col">Total</th><th scope="col">On crosswalk</th></tr></thead>
+          <tbody id="stats-table-body"></tbody>
+        </table>
+        <table class="stats-table">
+          <caption>Period totals and peak hour</caption>
+          <thead><tr><th scope="col">Period</th><th scope="col">Vehicles</th><th scope="col">People</th><th scope="col">Peak hour from</th><th scope="col">Peak-hour vehicles</th><th scope="col">PHF</th></tr></thead>
+          <tbody id="stats-period-body"></tbody>
+        </table>
+      </div>
+      <p class="stats-note">PHF is the peak-hour factor: peak-hour volume divided by four times the peak 15 minutes. Closer to 1.00 means demand is spread evenly across the hour.</p>
+    </section>
+
+    <section class="notes" aria-label="What is counted and what is simulated">
+      <div>
+        <h2>What was counted</h2>
+        <p id="note-counted"></p>
+      </div>
+      <div>
+        <h2>What is simulated</h2>
+        <p id="note-simulated"></p>
+      </div>
+      <div>
+        <h2>Signals</h2>
+        <p id="note-signals"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Classic scripts, in dependency order. No build step. -->
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

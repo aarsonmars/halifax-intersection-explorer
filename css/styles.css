@@ -1,0 +1,152 @@
+/*
+ * styles.css
+ * Purpose: all page styling. Design tokens are the variables below.
+ * Colours painted on the canvas live in js/config.js (CONFIG.colours); keep the
+ * movement colours in both files the same.
+ */
+:root {
+  --bg: #0b1c2c;
+  --panel: #10283e;
+  --panel-line: #24425f;
+  --road: #1d3349;
+  --ink: #eef6ff;
+  --ink-soft: #a9bfd4;
+  --through: #2dd4bf;
+  --right: #f59e0b;
+  --left: #fb7185;
+  --walker: #4ade80;
+  --go: #34d399;
+  --amber: #fbbf24;
+  --stop: #f2545b;
+  --focus: #fbbf24;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); color-scheme: dark; }
+body { margin: 0; font: 400 16px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+p, h1, h2, dl, dd, ul { margin: 0; padding: 0; }
+.numeral, dd, #phase-countdown { font-variant-numeric: tabular-nums; }
+
+/* The page narrows a little on short screens so the whole junction fits. */
+.page { max-width: clamp(1080px, calc((100vh - 250px) * 1.647 + 48px), 1240px); margin: 0 auto; padding: 28px 24px 48px; }
+
+/* --- Masthead ----------------------------------------------------------- */
+.masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 18px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .07em; font-weight: 600; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 2px; }
+h1 { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; white-space: nowrap; }
+.lede { margin-top: 4px; color: var(--ink-soft); }
+
+.readout { display: flex; gap: 28px; flex: none; }
+.readout dt { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.readout dd { font-size: 21px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.readout-clock dd { min-width: 5.1em; }
+
+/* --- Stage -------------------------------------------------------------- */
+.stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--panel-line); background: var(--bg); }
+canvas { display: block; width: 100%; aspect-ratio: 84 / 51; }
+
+.panel { position: absolute; background: rgba(16, 40, 62, .94); border: 1px solid var(--panel-line); border-radius: 8px; padding: 14px 16px; }
+.phase { top: 16px; left: 16px; width: 270px; }
+.phase-name { font-size: 18px; font-weight: 700; line-height: 1.3; display: flex; align-items: center; gap: 9px; }
+.phase-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--go); flex: none; }
+.phase-dot[data-stage="amber"] { background: var(--amber); }
+.phase-dot[data-stage="allred"] { background: var(--stop); }
+.phase-stage { color: var(--ink-soft); font-size: 15px; margin-top: 1px; }
+.phase-note { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+.disclaimer { margin-top: 6px; color: var(--ink); }
+
+.cycle { position: relative; display: flex; gap: 3px; height: 8px; margin: 10px 0 8px; }
+.cycle span { background: #2a4865; border-radius: 2px; }
+.cycle span.current { background: #4f7ba4; }
+.cycle i { position: absolute; top: -3px; width: 3px; height: 14px; border-radius: 2px; background: var(--ink); margin-left: -1.5px; }
+
+.legend { right: 16px; bottom: 16px; width: 300px; font-size: 14px; }
+.legend-title { font-weight: 600; }
+.legend ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0; }
+.legend li { display: flex; align-items: center; gap: 9px; }
+.legend-key { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
+.swatch { width: 20px; height: 8px; border-radius: 2px; flex: none; }
+.swatch.through { background: var(--through); }
+.swatch.right { background: var(--right); }
+.swatch.left { background: var(--left); }
+.swatch.walker { background: var(--walker); width: 10px; height: 10px; border-radius: 50%; margin: 0 5px; }
+
+/* --- Controls ----------------------------------------------------------- */
+.controls { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 28px; margin-top: 16px; }
+button { font: 600 15px/1 var(--font); color: var(--ink); background: var(--panel); border: 1px solid var(--panel-line); border-radius: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+button:hover { background: #17344f; }
+button[aria-pressed="true"] { background: #dbe8f5; color: #0b1c2c; border-color: #dbe8f5; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.play { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; background: var(--through); border-color: var(--through); color: #04201d; }
+.play:hover { background: #5be0cf; }
+.play svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* The three period buttons sit over the thirds of the slider they jump to. */
+.periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.periods button { min-height: 36px; font-size: 14px; }
+.periods small { font-weight: 400; font-size: 13px; opacity: .8; margin-left: 6px; }
+input[type="range"] { width: 100%; height: 28px; margin: 4px 0 0; accent-color: var(--through); cursor: pointer; }
+
+.speeds { display: flex; }
+.speeds button { border-radius: 0; margin-left: -1px; min-width: 52px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.speeds button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.speeds button:last-child { border-radius: 0 8px 8px 0; }
+.speeds button:focus-visible { position: relative; z-index: 1; }
+
+/* --- Notes -------------------------------------------------------------- */
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--panel-line); }
+h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.notes p { color: var(--ink-soft); font-size: 15px; }
+
+/* On desktop the controls stay in reach when the canvas is taller than the window. */
+@media (min-width: 1081px) {
+  .controls { position: sticky; bottom: 0; z-index: 2; margin-top: 4px; padding: 12px 0 14px; background: var(--bg); }
+}
+
+/* --- Narrower screens --------------------------------------------------- */
+@media (max-width: 1080px) {
+  .masthead { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .stage { overflow: visible; border: 0; background: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  canvas { grid-column: 1 / -1; border-radius: 10px; border: 1px solid var(--panel-line); }
+  .panel { position: static; width: auto; }
+  .periods small { display: none; }
+}
+@media (max-width: 700px) {
+  .page { padding: 18px 14px 36px; }
+  h1 { font-size: 26px; white-space: normal; text-wrap: balance; }
+  .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; width: 100%; }
+  /* Order on phones: animation, signal, controls, legend, notes. */
+  .page { display: flex; flex-direction: column; gap: 14px; }
+  .masthead { margin-bottom: 0; }
+  .stage { display: contents; }
+  canvas { aspect-ratio: 41 / 45; flex: none; }
+  .controls { margin-top: 0; }
+  .legend { order: 1; }
+  .notes { order: 2; margin-top: 6px; }
+  .controls { grid-template-columns: 1fr auto; gap: 14px; }
+  .timeline { grid-column: 1 / -1; grid-row: 1; }
+  .speeds button { min-width: 46px; padding: 0 8px; }
+  .notes { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* --- stats panel (added 23 Dec 2026) --- */
+.stats{margin-top:2rem}
+.stats h2{margin-bottom:.4rem}
+.stats-interval{font-weight:700;font-size:1.05rem;margin:.2rem 0}
+.stats-dominant{opacity:.85;max-width:70ch}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:1.2rem;margin-top:1rem}
+.stats-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.stats-table caption{text-align:left;font-weight:600;padding-bottom:.5rem;opacity:.9}
+.stats-table th,.stats-table td{padding:.45rem .6rem;border-bottom:1px solid rgba(148,184,220,.18);text-align:right}
+.stats-table th:first-child{text-align:left;font-weight:600}
+.stats-table thead th{opacity:.75;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.stats-table .total{font-weight:700}
+.stats-table tr.grand th,.stats-table tr.grand td{border-top:2px solid rgba(148,184,220,.45);font-weight:700}
+.stats-note{opacity:.75;font-size:.9rem;max-width:75ch}
+
+/* --- intersection switcher (added 23 Dec 2026) --- */
+.switcher{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1rem}
+.switcher a{padding:.5rem .9rem;border:1px solid rgba(148,184,220,.35);border-radius:999px;color:inherit;text-decoration:none;font-weight:600}
+.switcher a[aria-current="page"]{background:#2dd4bf;color:#06231f;border-color:#2dd4bf}

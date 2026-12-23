@@ -1,0 +1,368 @@
+/*
+ * geometry.js
+ * Purpose: turn an INTERSECTIONS entry into measurements and vehicle paths.
+ *          Pure functions: no drawing, no simulation state.
+ * Exports (global): Geometry
+ *   Geometry.buildLayout(intersection, config) -> layout
+ *   Geometry.pointAt(path, s)                  -> { x, y, heading }
+ *   Geometry.carPose(path, s, config)          -> { x, y, heading } of body centre
+ *   Geometry.project(layout, p, q, s)          -> where a point of path q sits on path p
+ *
+ * World axes: x to the east, y to the south, origin at the centre of the box.
+ * Traffic keeps right. A vehicle's position `s` is its FRONT BUMPER, measured
+ * along its own path from the off-screen entry point.
+ */
+const Geometry = (function () {
+  'use strict';
+
+  const DS = 0.25;                       // spacing of stored path samples (m)
+
+  // Each approach: which leg it comes from, its travel direction (u) and the
+  // direction of its right-hand side (r).
+  const APPROACHES = {
+    NB: { leg: 'S', road: 'vertical',   u: [0, -1], r: [1, 0],  opposite: 'SB', left: 'WB', right: 'EB' },
+    SB: { leg: 'N', road: 'vertical',   u: [0, 1],  r: [-1, 0], opposite: 'NB', left: 'EB', right: 'WB' },
+    EB: { leg: 'W', road: 'horizontal', u: [1, 0],  r: [0, 1],  opposite: 'WB', left: 'NB', right: 'SB' },
+    WB: { leg: 'E', road: 'horizontal', u: [-1, 0], r: [0, -1], opposite: 'EB', left: 'SB', right: 'NB' }
+  };
+  const LEGS = {
+    N: { road: 'vertical',   out: [0, -1], entering: 'SB', leaving: 'NB' },
+    S: { road: 'vertical',   out: [0, 1],  entering: 'NB', leaving: 'SB' },
+    E: { road: 'horizontal', out: [1, 0],  entering: 'WB', leaving: 'EB' },
+    W: { road: 'horizontal', out: [-1, 0], entering: 'EB', leaving: 'WB' }
+  };
+
+  const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (6 * t - 15) + 10); };
+  const mix = (a, b, t) => a + (b - a) * t;
+
+  // --- Cross-section of one road --------------------------------------------
+  // Lane offsets are distances from the road's centre to a lane centre, on the
+  // driver's right. "near" = at the stop line, "far" = upstream of the flare.
+  function buildRoad(spec, cfg) {
+    const lw = cfg.road.laneWidth;
+    const throughTokens = spec.approachLanes.filter(t => t !== 'L');
+    const n = throughTokens.length;
+    if (n !== spec.exitLanes) {
+      throw new Error(spec.name + ': exitLanes must equal the number of through-capable lanes');
+    }
+    const hasBay = spec.approachLanes[0] === 'L';
+    const medianWidth = spec.median ? spec.median.width : 0;
+    // A divided road carves its left bay out of the median, so through lanes run
+    // straight. An undivided road widens by half a lane each side to make room.
+    const firstNear = medianWidth ? medianWidth / 2 + lw / 2 : (hasBay ? lw : lw / 2);
+    const firstFar = medianWidth ? firstNear : lw / 2;
+    return {
+      name: spec.name, shortName: spec.shortName || spec.name,
+      speed: spec.speedKmh / 3.6,
+      laneTokens: spec.approachLanes.slice(),
+      throughTokens, n, hasBay, medianWidth,
+      near: throughTokens.map((_, k) => firstNear + k * lw),
+      far: throughTokens.map((_, k) => firstFar + k * lw),
+      bayNear: firstNear - lw,
+      halfNear: firstNear + (n - 0.5) * lw,
+      halfFar: firstFar + (n - 0.5) * lw,
+      bayLength: hasBay ? spec.leftBay.length : 0,
+      taperLength: hasBay ? spec.leftBay.taper : 0
+    };
+  }
+
+  // Distances from the centre of the box, along one road's legs.
+  function finishRoad(road, crossing, cfg) {
+    const r = cfg.road;
+    road.boxEdge = crossing.halfNear;                          // curb line of the other road
+    road.crosswalkIn = road.boxEdge + r.crosswalkSetback;
+    road.crosswalkOut = road.crosswalkIn + r.crosswalkWidth;
+    road.stop = road.crosswalkOut + r.stopLineSetback;
+    road.taperStart = road.stop + road.bayLength;
+    road.taperEnd = road.taperStart + road.taperLength;
+  }
+
+  // Flare progress at distance c from the centre: 0 beside the bay, 1 upstream.
+  function flare(road, c) {
+    if (!road.hasBay) return 0;
+    return smooth((c - road.taperStart) / (road.taperEnd - road.taperStart));
+  }
+  // Lane-centre offset at distance c from the centre. lane = index or 'L'.
+  function laneOffset(road, lane, c) {
+    const f = flare(road, c);
+    return lane === 'L' ? mix(road.bayNear, road.far[0], f) : mix(road.near[lane], road.far[lane], f);
+  }
+  const halfWidth = (road, c) => mix(road.halfNear, road.halfFar, flare(road, c));
+
+  // --- Path builder -----------------------------------------------------------
+  // Entry lane -> (straight | constant-radius arc) -> exit lane, then resampled
+  // to even spacing so that s is true distance along the path.
+  function buildPath(spec, layout, cfg) {
+    const A = APPROACHES[spec.approach];
+    const inRoad = layout.roads[A.road];
+    const raw = [];
+    const fine = 0.05;
+    const put = (frame, along, off) => raw.push([
+      frame.u[0] * along + frame.r[0] * off,
+      frame.u[1] * along + frame.r[1] * off
+    ]);
+    const start = -(inRoad.stop + cfg.road.upstreamLength);
+    let exitApproach = spec.approach;
+
+    if (spec.movement === 'T') {
+      for (let a = start; a <= cfg.road.downstreamLength; a += fine) {
+        put(A, a, laneOffset(inRoad, a < 0 ? spec.entryLane : spec.exitLane, Math.abs(a)));
+      }
+    } else {
+      const isLeft = spec.movement === 'L';
+      exitApproach = isLeft ? A.left : A.right;
+      const B = APPROACHES[exitApproach];
+      const outRoad = layout.roads[B.road];
+      const R = isLeft ? cfg.road.leftTurnRadius : cfg.road.rightTurnRadius;
+      const inOff = laneOffset(inRoad, spec.entryLane, inRoad.stop);
+      const outOff = laneOffset(outRoad, spec.exitLane, outRoad.stop);
+      // The exit lane's centreline crosses ours at this distance along A.
+      const corner = isLeft ? outOff : -outOff;
+      const arcStart = corner - R;
+      for (let a = start; a < arcStart; a += fine) put(A, a, laneOffset(inRoad, spec.entryLane, Math.abs(a)));
+      const side = isLeft ? -1 : 1;                            // turn centre: left or right of us
+      const steps = Math.ceil(R * Math.PI / 2 / fine);
+      for (let i = 0; i <= steps; i++) {
+        const th = (i / steps) * Math.PI / 2;
+        put(A, arcStart + R * Math.sin(th), inOff + side * R * (1 - Math.cos(th)));
+      }
+      // Leave the arc on the exit lane's centreline.
+      const arcEnd = isLeft ? R - inOff : inOff + R;
+      for (let b = arcEnd + fine; b <= cfg.road.downstreamLength; b += fine) {
+        put(B, b, laneOffset(outRoad, spec.exitLane, b));
+      }
+    }
+
+    // Even resampling.
+    const xs = [raw[0][0]], ys = [raw[0][1]];
+    let acc = 0, next = DS;
+    for (let i = 1; i < raw.length; i++) {
+      const dx = raw[i][0] - raw[i - 1][0], dy = raw[i][1] - raw[i - 1][1];
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-9) continue;
+      while (acc + d >= next) {
+        const t = (next - acc) / d;
+        xs.push(raw[i - 1][0] + dx * t);
+        ys.push(raw[i - 1][1] + dy * t);
+        next += DS;
+      }
+      acc += d;
+    }
+    const N = xs.length;
+    const heading = new Float64Array(N), curvature = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
+      heading[i] = Math.atan2(ys[b] - ys[a], xs[b] - xs[a]);
+    }
+    for (let i = 1; i < N - 1; i++) {
+      let dh = heading[i + 1] - heading[i - 1];
+      if (dh > Math.PI) dh -= 2 * Math.PI;
+      if (dh < -Math.PI) dh += 2 * Math.PI;
+      curvature[i] = Math.abs(dh) / (2 * DS);
+    }
+
+    const path = {
+      index: layout.paths.length,
+      id: spec.approach + '.' + spec.movement + (spec.movement === 'T' ? spec.entryLane : ''),
+      approach: spec.approach, movement: spec.movement,
+      key: spec.approach + '.' + spec.movement,
+      entryLane: spec.entryLane, exitLane: spec.exitLane, exitApproach,
+      upstreamLane: spec.entryLane === 'L' ? 0 : spec.entryLane,
+      xs: Float64Array.from(xs), ys: Float64Array.from(ys), heading, curvature,
+      length: (N - 1) * DS
+    };
+    // Arc length at which the front bumper reaches the stop line.
+    path.stopS = findS(path, (x, y) => -(x * A.u[0] + y * A.u[1]) <= inRoad.stop);
+    path.speedLimit = speedProfile(path, layout, cfg);
+    path.crossings = crosswalkCrossings(path, layout);
+    return path;
+  }
+
+  function findS(path, test) {
+    for (let i = 0; i < path.xs.length; i++) if (test(path.xs[i], path.ys[i])) return i * DS;
+    return path.length;
+  }
+
+  // --- Speed profile ----------------------------------------------------------
+  // Fastest reasonable speed at each point: the posted road speed, capped in
+  // curves by lateral acceleration, then smoothed backwards so that braking
+  // for a turn happens BEFORE the turn.
+  function speedProfile(path, layout, cfg) {
+    const N = path.xs.length, out = new Float64Array(N);
+    const vin = layout.roads[APPROACHES[path.approach].road].speed;
+    const vout = layout.roads[APPROACHES[path.exitApproach].road].speed;
+    const back = Math.round(5 / DS);                           // hold turn speed until the car is straight
+    for (let i = 0; i < N; i++) {
+      let k = 0;
+      for (let j = Math.max(0, i - back); j <= i; j++) if (path.curvature[j] > k) k = path.curvature[j];
+      const road = i * DS < path.stopS + 8 ? vin : vout;
+      out[i] = Math.min(road, k > 1e-4 ? Math.sqrt(cfg.driver.lateralAccel / k) : Infinity);
+    }
+    const b = 1.5;
+    for (let i = N - 2; i >= 0; i--) out[i] = Math.min(out[i], Math.sqrt(out[i + 1] * out[i + 1] + 2 * b * DS));
+    return out;
+  }
+
+  // --- Crosswalks ---------------------------------------------------------------
+  // For each crosswalk a path crosses: the stretch of path on it (s0..s1) and
+  // the slice of the crosswalk it sweeps (q0..q1, measured along the crosswalk).
+  function crosswalkCrossings(path, layout) {
+    const found = [];
+    for (const legId in LEGS) {
+      const cw = layout.crosswalks[legId];
+      let s0 = null, s1 = null, q0 = Infinity, q1 = -Infinity;
+      for (let i = 0; i < path.xs.length; i++) {
+        const x = path.xs[i], y = path.ys[i];
+        const along = x * cw.out[0] + y * cw.out[1];
+        const q = cw.axis === 'x' ? x : y;
+        if (along >= cw.inner && along <= cw.outer && Math.abs(q) <= cw.half + 1) {
+          if (s0 === null) s0 = i * DS;
+          s1 = i * DS;
+          q0 = Math.min(q0, q); q1 = Math.max(q1, q);
+        }
+      }
+      if (s0 !== null) found.push({ leg: legId, s0, s1, q0, q1 });
+    }
+    return found.sort((a, b) => a.s0 - b.s0);
+  }
+
+  // --- Relations between paths ----------------------------------------------------
+  // projection[p][q]: for every sample of path q, the nearest point on path p
+  // (S), how far away it is (D) and the cosine of the angle between them (C).
+  // The simulation uses this to see any vehicle that is physically in the way,
+  // whatever movement it belongs to.
+  function relatePaths(layout, reach) {
+    const paths = layout.paths, cell = 4;
+    const hash = paths.map(p => {
+      const m = new Map();
+      for (let i = 0; i < p.xs.length; i++) {
+        const k = Math.floor(p.xs[i] / cell) + ',' + Math.floor(p.ys[i] / cell);
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(i);
+      }
+      return m;
+    });
+    layout.projection = paths.map((p, pi) => paths.map((q, qi) => {
+      if (pi === qi) return null;
+      const n = q.xs.length;
+      const S = new Float32Array(n), D = new Float32Array(n).fill(99), C = new Float32Array(n);
+      let touches = false;
+      for (let i = 0; i < n; i++) {
+        const cx = Math.floor(q.xs[i] / cell), cy = Math.floor(q.ys[i] / cell);
+        let best = 1e9, bi = -1;
+        for (let ax = -1; ax <= 1; ax++) for (let ay = -1; ay <= 1; ay++) {
+          const bucket = hash[pi].get((cx + ax) + ',' + (cy + ay));
+          if (!bucket) continue;
+          for (const j of bucket) {
+            const dx = p.xs[j] - q.xs[i], dy = p.ys[j] - q.ys[i], d2 = dx * dx + dy * dy;
+            if (d2 < best) { best = d2; bi = j; }
+          }
+        }
+        if (bi >= 0) {
+          S[i] = bi * DS; D[i] = Math.sqrt(best);
+          C[i] = Math.cos(q.heading[i] - p.heading[bi]);
+          if (D[i] < reach) touches = true;
+        }
+      }
+      return touches ? { S, D, C } : null;
+    }));
+
+    // zones[p][q]: the stretch of p (p0..p1) and of q (q0..q1) where bodies
+    // following the two centrelines would touch. Null if they never do.
+    layout.zones = paths.map((p, pi) => paths.map((q, qi) => {
+      if (pi === qi || p.approach === q.approach) return null;
+      const a = layout.projection[qi][pi], b = layout.projection[pi][qi];
+      if (!a || !b) return null;
+      const span = t => {
+        let lo = -1, hi = -1;
+        for (let i = 0; i < t.D.length; i++) if (t.D[i] < reach) { if (lo < 0) lo = i; hi = i; }
+        return lo < 0 ? null : [lo * DS, hi * DS];
+      };
+      const ps = span(a), qs = span(b);
+      return ps && qs ? { p0: ps[0], p1: ps[1], q0: qs[0], q1: qs[1], merge: p.exitApproach === q.exitApproach } : null;
+    }));
+  }
+
+  // --- Waiting point for permissive lefts --------------------------------------------
+  // The furthest a left-turner may creep into the box while its bumper corner
+  // stays clear of every opposing through lane.
+  function findWaitPoint(path, layout) {
+    const opp = APPROACHES[path.approach].opposite;
+    let s = Infinity;
+    for (const q of layout.paths) {
+      if (q.approach !== opp || q.movement !== 'T') continue;
+      const t = layout.projection[q.index][path.index];
+      if (!t) continue;
+      const from = Math.round(path.stopS / DS);
+      for (let i = from; i < t.D.length; i++) if (t.D[i] < 2.75) { s = Math.min(s, i * DS); break; }
+    }
+    return s === Infinity ? null : s - DS;
+  }
+
+  // --- Layout -----------------------------------------------------------------------
+  function buildLayout(intersection, cfg) {
+    const layout = { id: intersection.id, roads: {}, crosswalks: {}, paths: [], pathsByKey: {}, ds: DS };
+    layout.roads.vertical = buildRoad(intersection.roads.vertical, cfg);
+    layout.roads.horizontal = buildRoad(intersection.roads.horizontal, cfg);
+    finishRoad(layout.roads.vertical, layout.roads.horizontal, cfg);
+    finishRoad(layout.roads.horizontal, layout.roads.vertical, cfg);
+
+    for (const id in LEGS) {
+      const leg = LEGS[id], road = layout.roads[leg.road];
+      layout.crosswalks[id] = {
+        leg: id, out: leg.out, axis: leg.road === 'vertical' ? 'x' : 'y',
+        inner: road.crosswalkIn, outer: road.crosswalkOut,
+        mid: (road.crosswalkIn + road.crosswalkOut) / 2,
+        half: road.halfNear
+      };
+    }
+
+    for (const key of intersection.approachKeys) {
+      const A = APPROACHES[key], road = layout.roads[A.road];
+      const crossing = layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
+      const specs = [];
+      if (road.hasBay) specs.push({ movement: 'L', entryLane: 'L', exitLane: 0 });
+      road.throughTokens.forEach((token, k) => {
+        if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
+        if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: k });
+        if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossing.n - 1 });
+      });
+      for (const spec of specs) {
+        const path = buildPath(Object.assign({ approach: key }, spec), layout, cfg);
+        layout.paths.push(path);
+        (layout.pathsByKey[path.key] = layout.pathsByKey[path.key] || []).push(path);
+      }
+    }
+    relatePaths(layout, cfg.car.width + 0.3);
+    for (const p of layout.paths) p.waitS = p.movement === 'L' ? findWaitPoint(p, layout) : null;
+    return layout;
+  }
+
+  // --- Lookups ------------------------------------------------------------------------
+  function pointAt(path, s) {
+    const f = Math.max(0, Math.min(path.length - 1e-6, s)) / DS;
+    const i = Math.floor(f), t = f - i;
+    const over = s - Math.max(0, Math.min(path.length, s));    // straight on past either end
+    const h = path.heading[i];
+    return {
+      x: mix(path.xs[i], path.xs[i + 1], t) + Math.cos(h) * over,
+      y: mix(path.ys[i], path.ys[i + 1], t) + Math.sin(h) * over,
+      heading: h
+    };
+  }
+
+  // A real car is guided by its axles, not by its centre. Placing both axles on
+  // the path gives a heading that turns smoothly and never crab-walks.
+  function carPose(path, s, cfg) {
+    const c = cfg.car;
+    const front = pointAt(path, s - c.frontOverhang);
+    const rear = pointAt(path, s - c.frontOverhang - c.wheelbase);
+    const heading = Math.atan2(front.y - rear.y, front.x - rear.x);
+    const toCentre = c.length / 2 - c.frontOverhang;           // front axle -> body centre
+    return { x: front.x - Math.cos(heading) * toCentre, y: front.y - Math.sin(heading) * toCentre, heading };
+  }
+
+  const sampleIndex = s => Math.max(0, Math.round(s / DS));
+
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, halfWidth, flare, sampleIndex };
+})();
