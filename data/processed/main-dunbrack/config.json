@@ -1,0 +1,138 @@
+{
+  "_comment": "EDIT ME: this file controls lanes, signal plan, map location and labels for this intersection. Counts are in parsed.json beside it. Refresh the page after editing (serve from repo root; see docs/ADDING_AN_INTERSECTION.md).",
+  "_comment_lane_tokens": "approachLanes are at stop line, inner/median side to curb. L=left only (repeat for dual lefts), T=through, R=right only, LT/TR/LTR=shared lanes, BUS=bus-only lane drawn with diamond, no general traffic. approachLanesByDirection overrides one direction (NB/SB/EB/WB); otherwise lanes mirror both directions. exitLanes = receiving lanes. Recount total approach lanes after any edit.",
+  "id": "main-dunbrack",
+  "lat": 44.652727,
+  "lng": -63.649771,
+  "name": "Main Avenue × Dunbrack Street",
+  "roads": {
+    "vertical": {
+      "name": "Dunbrack Street",
+      "shortName": "Dunbrack St",
+      "speedKmh": 50,
+      "approachLanes": [
+        "L",
+        "T",
+        "TR"
+      ],
+      "exitLanes": 2,
+      "median": {
+        "width": 4.8
+      },
+      "leftBay": {
+        "length": 22,
+        "taper": 20
+      }
+    },
+    "horizontal": {
+      "name": "Main Avenue",
+      "shortName": "Main Ave",
+      "speedKmh": 40,
+      "approachLanes": [
+        "L",
+        "TR"
+      ],
+      "exitLanes": 1,
+      "median": null,
+      "leftBay": {
+        "length": 45,
+        "taper": 22
+      }
+    }
+  },
+  "countDate": "18 December 2024",
+  "sourceFile": "24TM858.pdf",
+  "sourceName": "Halifax Regional Municipality open data, Miovision turning-movement count",
+  "signalPlan": {
+    "note": "It uses the fully protected Dunbrack left turns that HRM introduced on 28 February 2026, after this count was taken.",
+    "startPhase": "dunbrack-through",
+    "phases": [
+      {
+        "id": "dunbrack-left",
+        "name": "Dunbrack left arrow",
+        "green": 8,
+        "go": [
+          "NB.L",
+          "SB.L"
+        ],
+        "yield": [],
+        "walk": [],
+        "note": "Lefts only, on the arrow. Few cars use it: Dunbrack’s lefts are light all day."
+      },
+      {
+        "id": "dunbrack-through",
+        "name": "Dunbrack through",
+        "green": 24,
+        "go": [
+          "NB.T",
+          "NB.R",
+          "SB.T",
+          "SB.R"
+        ],
+        "yield": [],
+        "walk": [
+          "E",
+          "W"
+        ],
+        "note": "Dunbrack lefts held on red. Turning cars yield to people crossing Main."
+      },
+      {
+        "id": "main",
+        "name": "Main Avenue",
+        "green": 40,
+        "go": [
+          "EB.T",
+          "EB.R",
+          "WB.T",
+          "WB.R"
+        ],
+        "yield": [
+          "EB.L",
+          "WB.L"
+        ],
+        "walk": [
+          "N",
+          "S"
+        ],
+        "note": "Main lefts wait in the box for a gap, then clear on amber."
+      }
+    ]
+  },
+  "approaches": [
+    "Southbound Dunbrack St",
+    "Westbound Main Ave",
+    "Northbound Dunbrack St",
+    "Eastbound Main Ave"
+  ],
+  "approachKeys": [
+    "SB",
+    "WB",
+    "NB",
+    "EB"
+  ],
+  "presentation": {
+    "_comment": "Which parsed.json intervals the model shows, by start time (start inclusive, end exclusive). Bayers parsed.json keeps all 96 intervals of the 24-hour count; model shows these 24.",
+    "windows": [
+      {
+        "period": "AM",
+        "start": "07:00",
+        "end": "09:00"
+      },
+      {
+        "period": "Midday",
+        "start": "11:00",
+        "end": "13:00"
+      },
+      {
+        "period": "PM",
+        "start": "16:00",
+        "end": "18:00"
+      }
+    ]
+  },
+  "notes": {
+    "vertical": "Divided road; approach flares to L, T, TR with 2 receiving lanes.",
+    "horizontal": "One lane each way, flaring to L and TR at the stop line; 1 receiving lane.",
+    "signal": "Phase order and protected Dunbrack lefts follow HRM change of 28 Feb 2026, after count; seconds are assumed."
+  }
+}

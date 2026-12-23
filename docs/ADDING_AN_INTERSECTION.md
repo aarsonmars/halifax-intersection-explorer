@@ -6,11 +6,25 @@ Follow it in order. The three worked examples at the end are the
 intersections already built; when in doubt, copy the closest one.
 
 The short version: pick a count from the HRM index → download its PDF →
-parse and validate → verify the lane layout from imagery → add one entry
-to `claude-build/js/data.js` → rule-check → screenshot-check → rebuild
-preview → push. The map picker, switcher buttons, and stats panel read
-`INTERSECTIONS` from `data.js`, so they pick the new intersection up
-automatically. No other code changes should be needed.
+parse and validate → verify the lane layout from imagery → write
+`data/processed/<id>/config.json` and add the id to
+`data/processed/intersections.json` → rule-check → screenshot-check →
+rebuild preview → push. **The model pulls its data from the data folder
+at runtime** (`js/data.js` is only the loader): to fix a lane type or a
+count, edit `data/processed/<id>/config.json` (lanes, signal plan, map
+point, labels) or `parsed.json` (counts) and refresh the page. The map
+picker, switcher buttons, and stats panel pick the new intersection up
+automatically. No code changes should be needed.
+
+Running it: fetching needs http(s). From the repo/project root run
+`python3 -m http.server 8000`, then open `http://localhost:8000/`
+(repo layout: `index.html` and `data/` are siblings) or
+`http://localhost:8000/claude-build/` (workspace layout: app in
+`claude-build/`, `data/` beside it — the loader tries
+`data/processed/`, `../data/processed/`, `./data/processed/`).
+Opening `index.html` as `file://` cannot fetch and shows an explanatory
+error page. `preview.html` is the standalone exception: the builder
+inlines a data snapshot, so rebuild it after data edits.
 
 ## Ground rules (honesty)
 
@@ -84,7 +98,7 @@ Selection criteria:
   future-dated. Trust the date printed inside the PDF over the index.
 - Check `data_quality_flags` and `hyperlink_usable` before choosing.
 - Note the record's `latitude`/`longitude` — they become `lat`/`lng` in
-  `data.js` for the map marker. Points jitter between repeat studies;
+  `config.json` for the map marker. Points jitter between repeat studies;
   use the chosen count's record.
 
 ## 2. Download the PDF
@@ -96,7 +110,7 @@ https://files.halifax.ca/open-data/documents/traffic_studies/<FILE_NAME>
 ```
 
 Save it under a new folder named with the intersection's kebab-case id
-(the same id you will use in `data.js`), keeping the study id as the
+(the same id you will use in `config.json` and `intersections.json`), keeping the study id as the
 filename:
 
 ```bash
@@ -147,7 +161,7 @@ Reading the result:
 
 - **Approach order is PDF column order** and is preserved in
   `parsed["approaches"]`. It is not necessarily SB/WB/NB/EB — check it
-  (all three current counts happen to be SB, WB, NB, EB). `data.js`
+  (all three current counts happen to be SB, WB, NB, EB). `config.json`
   `approaches`/`approachKeys` must match this order exactly, or every
   movement lands on the wrong leg.
 - Approach/Intersection totals **exclude** the Peds column. The Peds
@@ -157,8 +171,9 @@ Reading the result:
   Midday, else PM. A standard count gives AM 07:00–09:00, Midday
   11:00–13:00, PM 16:00–18:00 = 24 intervals. A 24-hour count (like
   Bayers/Connaught) gives 96 intervals; the site shows the three
-  windows above (24 intervals) — select those when building `data.js`,
-  keep all 96 in `parsed.json`.
+  windows above (24 intervals) — set those as `presentation.windows`
+  in `config.json`; keep all 96 in `parsed.json` and the loader selects
+  the windows at runtime.
 - Uncounted hours are gaps. Never fabricate flow for them.
 
 Validation checks (all against totals printed in the report):
@@ -187,7 +202,7 @@ What failures mean:
   Pick a Miovision count instead of forcing it.
 
 Record the outcome in `validation.json` either way; if a non-core check
-fails and you accept it, say why in the `data.js` entry comment.
+fails and you accept it, say why in the `config.json` `notes`.
 
 ## 4. Verify the lane layout
 
@@ -239,7 +254,7 @@ comment), and any no-right-on-red signing or advanced-green operation
 (right-on-red is ON by default in `js/config.js` — legal in Nova Scotia
 unless signed; check if you can, and note it if unverified).
 
-Write the evidence into comments in the `data.js` entry, like the
+Write the evidence into `notes` / `_comment` fields in `config.json`, like the
 existing three. Future editors need to know what was verified, what was
 inferred, and what is assumed (bay lengths, median widths, corner radii
 are usually assumed).
@@ -276,74 +291,75 @@ illustrative (`signalPlan.note`).
   `startPhase` to a through phase so an interval opens with traffic
   moving.
 
-## 6. Add the `data.js` entry
+## 6. Write `config.json` and register the intersection
 
-Append one object to `INTERSECTIONS` in `claude-build/js/data.js`.
-Skeleton (field meanings in the file's header comment):
+Create `data/processed/<id>/config.json` — everything about the
+intersection except the counts, which stay in `parsed.json` beside it.
+Copy the closest existing `config.json` and edit it; the `_comment`
+fields in each file explain the lane tokens. Shape:
 
-```js
+```json
 {
-  id: '<id>',                          // kebab-case, matches data/ folder names
-  lat: 44.000000, lng: -63.000000,     // HRM index point for the map marker
-  name: 'Street A × Street B',
-  roads: {
-    vertical: {                        // the N-S road (schematic orientation)
-      name: 'Street A', shortName: 'Street A',   // shortName used on phones
-      speedKmh: 50,
-      approachLanes: ['L', 'T', 'TR'], // inner to curb; mirrored both ways…
-      approachLanesByDirection: { SB: ['T', 'R'] },  // …unless overridden per approach
-      exitLanes: 2,                    // or exitLanesByDirection if asymmetric
-      median: { width: 4.8 },          // or null
-      leftBay: { length: 40, taper: 22 }
+  "_comment": "EDIT ME: …",
+  "_comment_lane_tokens": "L=left only (repeat for dual lefts), T, R, LT/TR/LTR shared, BUS=bus-only …",
+  "id": "<id>",
+  "lat": 44.000000, "lng": -63.000000,
+  "name": "Street A × Street B",
+  "roads": {
+    "vertical": {
+      "name": "Street A", "shortName": "Street A", "speedKmh": 50,
+      "approachLanes": ["L", "T", "TR"],
+      "approachLanesByDirection": { "SB": ["T", "R"] },
+      "exitLanes": 2,
+      "median": { "width": 4.8 },
+      "leftBay": { "length": 40, "taper": 22 }
     },
-    horizontal: { /* same shape for the E-W road */ }
+    "horizontal": { "…": "same shape for the E-W road; median may be null" }
   },
-  countDate: '1 January 2026',         // date inside the PDF, shown on the page
-  sourceFile: '<FILE_NAME>',
-  sourceName: 'Halifax Regional Municipality open data, Miovision turning-movement count',
-  signalPlan: {
-    note: 'Timing is illustrative. …', // shown at the foot of the page
-    startPhase: '<phase-id>',
-    phases: [
-      { id: 'a-through', name: 'Street A', green: 30,
-        go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: ['NB.L', 'SB.L'],
-        walk: ['E', 'W'], note: 'Plain-language line for the signal panel.' }
-      // …one object per phase, in running order
+  "countDate": "1 January 2026",
+  "sourceFile": "<FILE_NAME>",
+  "sourceName": "Halifax Regional Municipality open data, Miovision turning-movement count",
+  "signalPlan": {
+    "note": "Timing is illustrative. …",
+    "startPhase": "<phase-id>",
+    "phases": [
+      { "id": "a-through", "name": "Street A", "green": 30,
+        "go": ["NB.T", "NB.R", "SB.T", "SB.R"], "yield": ["NB.L", "SB.L"],
+        "walk": ["E", "W"], "note": "Plain-language line for the signal panel." }
     ]
   },
-  approaches: ['Southbound Street A', 'Westbound Street B',
-               'Northbound Street A', 'Eastbound Street B'],  // PDF column order!
-  approachKeys: ['SB', 'WB', 'NB', 'EB'],                      // same order
-  intervals: [
-    { "start": "07:00", "period": "AM",
-      "counts": [[r, t, l, u, peds], [..], [..], [..]] },     // one row per approach, PDF order
-    // …24 intervals: AM 07:00–09:00, Midday 11:00–13:00, PM 16:00–18:00
-  ]
+  "approaches": ["Southbound Street A", "Westbound Street B",
+                 "Northbound Street A", "Eastbound Street B"],
+  "approachKeys": ["SB", "WB", "NB", "EB"],
+  "presentation": {
+    "windows": [
+      { "period": "AM", "start": "07:00", "end": "09:00" },
+      { "period": "Midday", "start": "11:00", "end": "13:00" },
+      { "period": "PM", "start": "16:00", "end": "18:00" }
+    ]
+  },
+  "notes": { "vertical": "lane evidence…", "horizontal": "…", "signal": "…" }
 }
 ```
 
-Generate `intervals` from `parsed.json` — never type counts by hand.
-Each count row is `[right, through, left, u_turn, peds_column]`:
+`approaches`/`approachKeys` must be in PDF column order (check
+`parsed["approaches"]`). `presentation.windows` selects which
+`parsed.json` intervals the model shows (start inclusive, end
+exclusive) and labels their period — this is how Bayers shows 24 of its
+96 intervals. Counts are never typed into config or code: the loader
+(`js/data.js`) transforms `parsed.json` intervals into
+`[right, through, left, u_turn, peds_column]` rows at runtime.
 
-```bash
-.venv/bin/python - <<'PY'
-import json
-parsed = json.load(open("data/processed/<id>/parsed.json"))
-windows = {"AM": ("07:00", "09:00"), "Midday": ("11:00", "13:00"), "PM": ("16:00", "18:00")}
-rows = []
-for iv in parsed["intervals"]:
-    lo, hi = windows[iv["period"]]
-    if not (lo <= iv["start_time"] < hi):
-        continue    # 24-hour counts: keep only the three presentation windows
-    counts = [[a["right"], a["through"], a["left"], a["u_turn"], a["peds_column"]]
-              for a in iv["approaches"]]
-    rows.append({"start": iv["start_time"], "period": iv["period"], "counts": counts})
-assert len(rows) == 24, len(rows)
-for r in rows:
-    print("      " + json.dumps(r) + ",")
-print("approaches:", [a["direction"] + " " + a["street"] for a in parsed["approaches"]])
-PY
+Then add the id to the registry, in map order:
+
+```json
+// data/processed/intersections.json
+{ "intersections": ["main-dunbrack", "bayers-connaught", "windsor-almon", "<id>"] }
 ```
+
+That is the whole integration. To fix something later — a lane type, a
+green time, a count — edit the file in `data/processed/<id>/` and
+refresh; rebuild `preview.html` if you share that.
 
 Notes: U-turns count in displayed totals but are not drawn where the
 turning radius is tighter than a car can turn. Cars already on the road
@@ -382,9 +398,10 @@ not a failure.
 
 ## 8. Screenshot-check
 
-Open `claude-build/index.html` in a browser (no server or build step;
-the map needs internet for tiles, the animation does not). Repeatable
-URLs:
+Serve the project root (`python3 -m http.server 8000`) and open
+`http://localhost:8000/claude-build/` in a browser — the model fetches
+`data/` at runtime, so `file://` will not work (it shows an explanatory
+error page). The map also needs internet for tiles. Repeatable URLs:
 
 ```text
 index.html?intersection=<id>&interval=16&at=45&paused=1
@@ -400,7 +417,7 @@ bus-lane diamonds if present; no cars on lane lines, median, or each
 other; turns on smooth arcs; through cars keeping their lane; queues
 behind stop lines, not on crosswalks. Check the stats panel against
 `parsed.json` (movement table, period totals, peak hour/PHF are
-computed from `data.js` counts, never from animated cars).
+computed from the loaded counts, never from animated cars).
 
 ## 9. Rebuild preview, sync, document
 
@@ -412,8 +429,11 @@ Then: update `data/README.md` (new folders), append a dated note to the
 project `README.md` (count, lane model + evidence, signal plan, checker
 results), and push the changed files to the GitHub repo
 (`aarsonmars/halifax-intersection-explorer`, branch `main`) — typically
-`claude-build/index.html` only if changed, `js/data.js`, `preview.html`,
-the new `data/processed/<id>/` text files, `data/README.md`, and docs.
+`preview.html`, `data/processed/intersections.json`, the new
+`data/processed/<id>/` text files (`config.json`, `parsed.json`,
+`validation.json`), `data/README.md`, and docs. Code files
+(`index.html`, `js/…`) only if they changed — adding an intersection
+should not change them.
 Sagar pulls in VS Code (`E:\PRJCTS\halifax-intersection-explorer`).
 Raw PDFs and the full index cannot go through the text push route;
 they travel in the data zip / working folder (see `data/README.md`).
@@ -455,7 +475,7 @@ they travel in the data zip / working folder (see `data/README.md`).
   junction and must not be deleted by a wording mix-up.
 - **Skewed/rotated grids**: Bayers/Connaught is skewed, Windsor/Almon
   is rotated ~45°. The schematic draws square and cardinal labels are
-  approximate; say so in comments.
+  approximate; say so in `config.json` notes.
 - **Claiming visual fixes without looking**: screenshot, zoom, verify,
   then report. This rule exists because it was broken repeatedly.
 

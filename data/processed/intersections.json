@@ -1,0 +1,8 @@
+{
+  "_comment": "Registry of intersections shown by the model, in map order. Adding one: create data/processed/<id>/{config.json,parsed.json,validation.json}, then add its id here.",
+  "intersections": [
+    "main-dunbrack",
+    "bayers-connaught",
+    "windsor-almon"
+  ]
+}

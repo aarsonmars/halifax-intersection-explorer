@@ -1,0 +1,131 @@
+{
+  "_comment": "EDIT ME: this file controls lanes, signal plan, map location and labels for this intersection. Counts are in parsed.json beside it. Refresh the page after editing (serve from repo root; see docs/ADDING_AN_INTERSECTION.md).",
+  "_comment_lane_tokens": "approachLanes are at stop line, inner/median side to curb. L=left only (repeat for dual lefts), T=through, R=right only, LT/TR/LTR=shared lanes, BUS=bus-only lane drawn with diamond, no general traffic. approachLanesByDirection overrides one direction (NB/SB/EB/WB); otherwise lanes mirror both directions. exitLanes = receiving lanes. Recount total approach lanes after any edit.",
+  "id": "windsor-almon",
+  "lat": 44.654263,
+  "lng": -63.602719,
+  "name": "Windsor Street × Almon Street",
+  "roads": {
+    "vertical": {
+      "name": "Almon Street",
+      "shortName": "Almon St",
+      "speedKmh": 40,
+      "approachLanes": [
+        "L",
+        "TR"
+      ],
+      "approachLanesByDirection": {
+        "SB": [
+          "LT",
+          "R"
+        ]
+      },
+      "exitLanes": 1,
+      "median": null,
+      "leftBay": {
+        "length": 35,
+        "taper": 20
+      }
+    },
+    "horizontal": {
+      "name": "Windsor Street",
+      "shortName": "Windsor St",
+      "speedKmh": 50,
+      "approachLanes": [
+        "LTR"
+      ],
+      "exitLanes": 1,
+      "median": null,
+      "leftBay": {
+        "length": 0,
+        "taper": 0
+      }
+    }
+  },
+  "countDate": "25 February 2026",
+  "sourceFile": "26TM185.pdf",
+  "sourceName": "Halifax Regional Municipality open data, Miovision turning-movement count",
+  "signalPlan": {
+    "note": "Timing is illustrative. Two phases with permissive left turns are assumed; the real phasing was not verified.",
+    "startPhase": "windsor",
+    "phases": [
+      {
+        "id": "windsor",
+        "name": "Windsor Street",
+        "green": 50,
+        "go": [
+          "EB.T",
+          "EB.R",
+          "WB.T",
+          "WB.R"
+        ],
+        "yield": [
+          "EB.L",
+          "WB.L"
+        ],
+        "walk": [
+          "N",
+          "S"
+        ],
+        "note": "Windsor through traffic; lefts wait in the shared lane for a gap. Windsor through is the biggest movement here."
+      },
+      {
+        "id": "almon",
+        "name": "Almon Street",
+        "green": 38,
+        "go": [
+          "NB.T",
+          "NB.R",
+          "SB.T",
+          "SB.R"
+        ],
+        "yield": [
+          "NB.L",
+          "SB.L"
+        ],
+        "walk": [
+          "E",
+          "W"
+        ],
+        "note": "Almon through traffic, including the heavy southbound right onto Windsor. Lefts are permissive."
+      }
+    ]
+  },
+  "approaches": [
+    "Southbound Almon St",
+    "Westbound Windsor St",
+    "Northbound Almon St",
+    "Eastbound Windsor St"
+  ],
+  "approachKeys": [
+    "SB",
+    "WB",
+    "NB",
+    "EB"
+  ],
+  "presentation": {
+    "_comment": "Which parsed.json intervals the model shows, by start time (start inclusive, end exclusive). Bayers parsed.json keeps all 96 intervals of the 24-hour count; model shows these 24.",
+    "windows": [
+      {
+        "period": "AM",
+        "start": "07:00",
+        "end": "09:00"
+      },
+      {
+        "period": "Midday",
+        "start": "11:00",
+        "end": "13:00"
+      },
+      {
+        "period": "PM",
+        "start": "16:00",
+        "end": "18:00"
+      }
+    ]
+  },
+  "notes": {
+    "vertical": "Almon NB L, TR; SB LT, R (Sagar: \"almon st has L + TR and TL + R\"; direction assignment confirmed). 1 exit lane each way; bike lanes not drawn. Speed assumed 40.",
+    "horizontal": "Windsor one shared LTR lane each way plus painted bike lanes (not drawn); not yet explicitly confirmed by Sagar.",
+    "signal": "Two phases, permissive lefts; Windsor 50s / Almon 38s illustrative. Advanced-green bike/ped signal not modelled."
+  }
+}
