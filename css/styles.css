@@ -185,3 +185,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .map-card:hover{border-color:var(--through)}
 .map-card span{color:var(--ink-soft);font-size:14px}
 .switcher a.back-to-map{border-color:var(--through);color:var(--through)}
+
+/* --- data load error (file:// fetch blocked) --- */
+#data-error code{background:rgba(255,255,255,.08);padding:.1em .35em;border-radius:4px}
+.data-error-detail{color:var(--ink-soft);font-size:13px;word-break:break-word}

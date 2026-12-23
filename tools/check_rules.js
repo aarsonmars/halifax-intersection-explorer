@@ -11,7 +11,26 @@
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = path.join(__dirname, '..', 'js');
+// Data lives in the data folder, same files the browser fetches:
+// data/processed/<id>/{config,parsed}.json + intersections.json registry.
+// Workspace layout: tools/ is in claude-build/, data/ is its sibling.
+// Repo layout: tools/ and data/ are both at the repo root.
+const dataCandidates = [
+  path.join(__dirname, '..', '..', 'data', 'processed'),
+  path.join(__dirname, '..', 'data', 'processed')
+];
+const dataDir = dataCandidates.find(d => fs.existsSync(path.join(d, 'intersections.json')));
+if (!dataDir) throw new Error('data/processed/intersections.json not found (looked in: ' + dataCandidates.join(', ') + ')');
+const registry = JSON.parse(fs.readFileSync(path.join(dataDir, 'intersections.json'), 'utf8'));
+const files = {};
+for (const id of registry.intersections) {
+  files[id] = {
+    config: JSON.parse(fs.readFileSync(path.join(dataDir, id, 'config.json'), 'utf8')),
+    parsed: JSON.parse(fs.readFileSync(path.join(dataDir, id, 'parsed.json'), 'utf8'))
+  };
+}
 const source = ['config', 'data', 'geometry', 'sim'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n')
+  + '\n;INTERSECTIONS.push(...DataLoader.buildIntersections(' + JSON.stringify({ registry, files }) + '));'
   + '\n;globalThis.X = { CONFIG, INTERSECTIONS, Geometry, Simulation };';
 const box = vm.createContext({ console });
 vm.runInContext(source, box);

@@ -14,7 +14,7 @@
  *   &paused=1      start paused
  *   &seed=7        a different random arrival pattern
  */
-(function () {
+function initExplorer() {
   'use strict';
 
   const query = new URLSearchParams(location.search);
@@ -210,4 +210,16 @@
   });
   requestAnimationFrame(frame);
   window.explorer = { sim, renderer, advance, view: showMap ? 'map' : 'intersection', place };
-})();
+}
+
+// Data comes from the data folder at runtime (js/data.js). If it cannot be
+// fetched — most often because index.html was opened as file://, where
+// browsers block fetch — say so plainly with the fix, not a blank page.
+DataLoader.load().then(initExplorer).catch(err => {
+  const box = document.getElementById('data-error');
+  document.getElementById('map-view').hidden = true;
+  document.getElementById('intersection-view').hidden = true;
+  box.hidden = false;
+  box.querySelector('.data-error-detail').textContent = err.message;
+  window.explorer = { view: 'error', error: err.message };
+});

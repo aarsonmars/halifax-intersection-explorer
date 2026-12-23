@@ -13,13 +13,28 @@
   <main class="page">
 
 
+    <!-- Shown only if data/ cannot be fetched (js/main.js), e.g. file:// -->
+    <section id="data-error" hidden aria-label="Data could not load">
+      <header class="masthead">
+        <div class="masthead-title">
+          <p class="eyebrow">Halifax Intersection Operations Explorer</p>
+          <h1>Intersection data could not load</h1>
+          <p class="lede">The model reads its counts and lane layout from the <code>data/</code> folder at runtime, and browsers block that when the page is opened directly from disk (<code>file://</code>).</p>
+          <p class="lede">Run a local server from the project (repo) root, then open the page through it:</p>
+          <p><code>python3 -m http.server 8000</code> &nbsp;then&nbsp; <code>http://localhost:8000/</code></p>
+          <p class="lede">In the workspace layout, open <code>http://localhost:8000/claude-build/</code> instead. On GitHub Pages this works as-is. The single-file <code>preview.html</code> also works standalone.</p>
+          <p class="data-error-detail"></p>
+        </div>
+      </header>
+    </section>
+
     <!-- Main page: pick an intersection on the map (js/map.js). -->
     <section id="map-view" aria-label="Pick an intersection">
       <header class="masthead">
         <div class="masthead-title">
           <p class="eyebrow">Halifax Intersection Operations Explorer</p>
           <h1>Pick an intersection</h1>
-          <p class="lede">Three Halifax junctions, animated car by car from real turning-movement counts. Select a highlighted intersection to view it.</p>
+          <p class="lede">Halifax junctions, animated car by car from real turning-movement counts. Select a highlighted intersection to view it.</p>
         </div>
       </header>
       <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
