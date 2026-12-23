@@ -1,0 +1,30 @@
+{
+  "source_layer": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Traffic_Studies/FeatureServer/0",
+  "downloaded_at_utc": "2026-12-23T02:46:00.460076+00:00",
+  "record_count": 11190,
+  "crs": "EPSG:4326",
+  "pagination": "OBJECTID ASC, 2000 records per query",
+  "study_type_counts": {
+    "VOL": 3545,
+    "SPD": 2837,
+    "TMC": 2576,
+    "PED": 996,
+    "CLS": 899,
+    "OBSV": 164,
+    "LTI": 97,
+    "SDS": 61,
+    "BIKE": 8,
+    "FHWA": 5,
+    "TSW": 2
+  },
+  "file_extension_counts": {
+    "pdf": 6768,
+    "xlsx": 4229,
+    "nan": 162,
+    "xls": 28,
+    "csv": 1,
+    "xlsm": 1,
+    "df": 1
+  },
+  "usable_hyperlinks": 11028
+}

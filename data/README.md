@@ -1,19 +1,59 @@
 # Data
 
 Source: HRM Traffic Studies turning-movement counts, Halifax Regional Municipality.
-Contains information licenced under the Open Government Licence—Halifax.
-https://data-hrm.hub.arcgis.com/pages/open-data-licence
+Contains information licenced under the [Open Government Licence—Halifax](https://data-hrm.hub.arcgis.com/pages/open-data-licence).
+This project is not endorsed by Halifax Regional Municipality. Counts are
+single-day snapshots; the animation and signal timing built from them are
+illustrative.
 
-## In this repo
-- `processed/24TM858_parsed.json` + validation — Main Avenue / Dunbrack Street, counted 18 Dec 2024
-- `processed/24TM690_parsed.json` + validation — Bayers Road / Connaught Avenue, counted 22 Oct 2024
-- `processed/26TM185_parsed.json` + validation — Windsor Street / Almon Street, counted 25 Feb 2026
-- `processed/24TM858_15min_counts_tidy.csv` — tidy 15-minute counts, Main/Dunbrack
-- `processed/candidate_*` — pilot intersection comparison from the HRM index audit
-- `raw/hrm_traffic_studies_metadata.json` — index download metadata
+One folder per intersection, named by the same `id` used in
+`claude-build/js/data.js`. Adding an intersection means adding one folder
+under `raw/` and one under `processed/` (see
+`docs/ADDING_AN_INTERSECTION.md`).
 
-## Not in this repo (kept in the working folder)
-- Raw count PDFs (binary): 24TM858.pdf, 24TM690.pdf, 26TM185.pdf
-  Originals: https://files.halifax.ca/open-data/documents/traffic_studies/<FILE_NAME>
-- Full HRM Traffic Studies index (11,190 studies; CSV/GeoJSON too large for this push route)
-  Source layer: https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Traffic_Studies/FeatureServer/0
+```text
+data/
+  raw/
+    main-dunbrack/24TM858.pdf        Main Avenue x Dunbrack Street, counted 18 Dec 2024
+    bayers-connaught/24TM690.pdf     Bayers Road x Connaught Avenue, counted 22 Oct 2024 (24-hour count)
+    windsor-almon/26TM185.pdf        Windsor Street x Almon Street, counted 25 Feb 2026
+    hrm-index/
+      hrm_traffic_studies.geojson          full HRM Traffic Studies layer snapshot (11,190 studies)
+      hrm_traffic_studies_metadata.json    download time, record/type/extension counts
+  processed/
+    main-dunbrack/
+      parsed.json          parser output for 24TM858.pdf (study id in "source_file")
+      validation.json      validation checks against the report's printed totals
+      counts_15min.csv     tidy 15-minute counts (interval x approach x movement)
+      counts_15min.parquet same, parquet
+    bayers-connaught/
+      parsed.json          parser output for 24TM690.pdf (all 96 intervals of the 24-hour count)
+      validation.json
+    windsor-almon/
+      parsed.json          parser output for 26TM185.pdf
+      validation.json
+    hrm-index/
+      index.csv            cleaned study index (source fields + longitude/latitude,
+      index.parquet        ISO dates, normalized streets, hyperlink/quality fields)
+    candidates/
+      candidate_pilots.csv / .json   pilot-intersection comparison from the index audit
+      candidate_tmc_history.csv      TMC history for the three pilot intersections
+```
+
+The HRM study id (e.g. `24TM858`) is kept as the raw PDF filename and in
+each `parsed.json` / `validation.json` as `source_file`, so every processed
+file traces back to its source report.
+
+## In the GitHub repo vs only in the working folder
+
+Text data (parsed/validation JSON, tidy CSV, candidate files, this README)
+is pushed to the GitHub repo under the same paths. These stay only in the
+working folder / data zip because the push route cannot carry them:
+
+- Raw count PDFs (binary): `raw/main-dunbrack/24TM858.pdf`,
+  `raw/bayers-connaught/24TM690.pdf`, `raw/windsor-almon/26TM185.pdf`.
+  Originals: `https://files.halifax.ca/open-data/documents/traffic_studies/<FILE_NAME>`
+- Full HRM index snapshot and cleaned index (GeoJSON/CSV/parquet, too large
+  for the push route). Source layer:
+  `https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/ArcGIS/rest/services/HRM_Traffic_Studies/FeatureServer/0`
+  Rebuild with `src/hrm_index.py` (see `docs/ADDING_AN_INTERSECTION.md`).

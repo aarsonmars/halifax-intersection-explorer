@@ -1,0 +1,4 @@
+candidate,matched_studies_all_types,matched_tmc_studies,unique_tmc_files,unique_tmc_dates,tmc_years,newest_tmc_date,newest_tmc_year,newest_tmc_equipment,newest_tmc_file,newest_tmc_hyperlink,newest_tmc_objectid,pedestrian_data_status
+Main Avenue / Dunbrack Street,16,6,4,4,"2014,2017,2019,2024",2024-12-18,2024,MIOVISION,24TM858.pdf,https://files.halifax.ca/open-data/documents/traffic_studies/24TM858.pdf,1598,verified_in_24TM858_pdf
+Bayers Road / Connaught Avenue,17,5,5,5,"2014,2016,2018,2023,2024",2024-10-22,2024,MIOVISION,24TM690.pdf,https://files.halifax.ca/open-data/documents/traffic_studies/24TM690.pdf,4745,likely_miovision_template_not_downloaded
+Windsor Street / Almon Street,29,11,9,9,"2014,2017,2018,2019,2022,2023,2026",2026-02-25,2026,MIOVISION,26TM185.pdf,https://files.halifax.ca/open-data/documents/traffic_studies/26TM185.pdf,3220,likely_miovision_template_not_downloaded
