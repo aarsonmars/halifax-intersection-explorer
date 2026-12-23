@@ -127,10 +127,13 @@ const INTERSECTIONS = [
         // ~2/day in the count; SB is right-dominant (16:00 PM: right 116,
         // through 59 per 15 min). Satellite north leg shows two queued
         // SB columns and no channelized slip lane/island, arrows not
-        // legible, so SB is modelled as through + through/right —
-        // inferred, worth Sagar's confirmation.
+        // legible. SB lanes are a separate through lane + separate
+        // right lane, T + R (Sagar, 23 Dec 2026: "it should be t and
+        // r", correcting our inferred T + TR). Right-dominant SB
+        // volumes support a separate R lane (116 right vs 59 through
+        // at 16:00 PM).
         approachLanes: ['L', 'L', 'TR'],
-        approachLanesByDirection: { SB: ['T', 'TR'] },
+        approachLanesByDirection: { SB: ['T', 'R'] },
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 45, taper: 22 }
