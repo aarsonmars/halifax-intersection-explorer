@@ -240,21 +240,31 @@ const INTERSECTIONS = [
         name: 'Almon Street',
         shortName: 'Almon St',
         speedKmh: 40,
-        // One shared lane each way, no median, no turn bays. Evidence
-        // (23 Dec 2026 audit): OSM way 8035521 (NE leg) and 1503018998
-        // (SW leg) both lanes=2; Esri satellite (docs/windsor-almon-
-        // satellite.jpg) shows constant pavement width, no flare or bay
-        // on either Almon leg, protected bike lanes on the NE leg.
-        // HRM's Almon bikeway (built 2024/25) removed the eastbound
-        // (NE-bound, "Northbound" in the count) left-turn lane at
-        // Windsor, so the 2026 count sees a single shared lane.
-        // Almon runs SW-NE here; the count's Southbound/Northbound are
-        // the SW-bound/NE-bound approaches. Speed limit unverified
-        // (OSM has none); 40 km/h assumed. NOT yet confirmed by Sagar.
-        approachLanes: ['LTR'],
+        // Two approach lanes each way, asymmetric, no median. Sagar
+        // correction 23 Dec 2026: "almon st has L + TR and TL + R".
+        // Direction assignment inferred from the count volumes (and
+        // flagged for Sagar to confirm): NB Almon (NE-bound) is
+        // ['L','TR'] — left 273, through 1,137, right only 100 over
+        // the count, so a separate left lane and a shared through/
+        // right lane. SB Almon (SW-bound) is ['LT','R'] — left 240,
+        // through 926, right 656, so left shares with through and
+        // the heavy right gets its own lane. PM peak same pattern
+        // (NB L118/T440/R35; SB L92/T473/R287). This supersedes the
+        // 23 Dec audit model of one shared ['LTR'] lane (OSM lanes=2,
+        // satellite docs/windsor-almon-satellite.jpg too blurry to
+        // read arrows; HRM bikeway history may have changed markings
+        // since). Receiving side stays 1 exit lane each way: the
+        // satellite/OSM cross-section supports one general receiving
+        // lane plus bike lanes (not drawn), so each leg is 2 approach
+        // lanes + 1 exit lane at the stop line. Almon runs SW-NE
+        // here; the count's Southbound/Northbound are the SW-bound/
+        // NE-bound approaches. Speed limit unverified (OSM has
+        // none); 40 km/h assumed. Left-bay length/taper assumed.
+        approachLanes: ['L', 'TR'],
+        approachLanesByDirection: { SB: ['LT', 'R'] },
         exitLanes: 1,
         median: null,
-        leftBay: { length: 0, taper: 0 }
+        leftBay: { length: 35, taper: 20 }
       },
       horizontal: {
         name: 'Windsor Street',
@@ -283,19 +293,22 @@ const INTERSECTIONS = [
 
     // Illustrative timing, not the city's. Two phases with permissive
     // lefts: lefts are light (heaviest EB Windsor 353 over the count,
-    // ~15/15 min in the PM peak) and every approach is a single shared
-    // lane, so a waiting left-turner blocks its own approach, as in
-    // reality. Greens sized to the PM volumes (Windsor 221 veh/15 min
-    // both approaches at 16:00, Almon 197). HRM reports an advanced
-    // green bicycle/pedestrian signal here; not modelled.
+    // ~15/15 min in the PM peak). Windsor approaches are single shared
+    // lanes, so a waiting Windsor left-turner blocks its approach;
+    // Almon NB lefts wait in their own lane, SB lefts share with
+    // through. Greens rebalanced 23 Dec 2026 for two-lane Almon
+    // approaches: Windsor 50 s / Almon 38 s (was 42/46 in the
+    // single-lane Almon model; checker held 28/19 veh at PM
+    // 16:00/16:15 before, 2/3 after). HRM reports an advanced green
+    // bicycle/pedestrian signal here; not modelled.
     signalPlan: {
       note: 'Timing is illustrative. Two phases with permissive left turns are assumed; the real phasing was not verified.',
       startPhase: 'windsor',
       phases: [
-        { id: 'windsor', name: 'Windsor Street', green: 42,
+        { id: 'windsor', name: 'Windsor Street', green: 50,
           go: ['EB.T', 'EB.R', 'WB.T', 'WB.R'], yield: ['EB.L', 'WB.L'], walk: ['N', 'S'],
           note: 'Windsor through traffic; lefts wait in the shared lane for a gap. Windsor through is the biggest movement here.' },
-        { id: 'almon', name: 'Almon Street', green: 46,
+        { id: 'almon', name: 'Almon Street', green: 38,
           go: ['NB.T', 'NB.R', 'SB.T', 'SB.R'], yield: ['NB.L', 'SB.L'], walk: ['E', 'W'],
           note: 'Almon through traffic, including the heavy southbound right onto Windsor. Lefts are permissive.' }
       ]

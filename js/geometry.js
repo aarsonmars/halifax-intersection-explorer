@@ -106,6 +106,32 @@ const Geometry = (function () {
       }), tokens, cfg);
       directions[key] = sec;
     }
+    // Undivided roads: a direction's receiving lanes pack against the
+    // OPPOSING approach, not against its own. With mirrored approaches
+    // this reproduces the offsets buildSection already chose, but with
+    // asymmetric approaches (Almon at Windsor: NB L+TR, SB LT+R, one
+    // exit lane each way) it stops a phantom half-lane gap opening
+    // between the exit lane and the opposing approach lanes. Divided
+    // roads keep through-lane alignment across the median instead.
+    if (!spec.median && dirKeys.length === 2) {
+      const lw = cfg.road.laneWidth;
+      const innerEdge = (sec, far) => sec.hasBay && !far
+        ? sec.bayNear - lw / 2
+        : (far ? sec.far[0] : sec.near[0]) - lw / 2;
+      for (const key of dirKeys) {
+        const sec = directions[key];
+        const opp = directions[dirKeys.find(k => k !== key)];
+        sec.exitNear = Array.from({ length: sec.exitLanes },
+          (_, k) => lw / 2 - innerEdge(opp, false) + k * lw);
+        sec.exitFar = Array.from({ length: sec.exitLanes },
+          (_, k) => lw / 2 - innerEdge(opp, true) + k * lw);
+        sec.exitHalfNear = sec.exitNear[sec.exitLanes - 1] + lw / 2;
+        sec.exitHalfFar = sec.exitFar[sec.exitLanes - 1] + lw / 2;
+        // The receiving lanes shift back over the opposing bay's taper,
+        // which may belong to the other direction's section.
+        sec.exitFlare = opp.hasBay ? opp : null;
+      }
+    }
     const secs = Object.values(directions);
     return {
       name: spec.name, shortName: spec.shortName || spec.name,
@@ -149,10 +175,10 @@ const Geometry = (function () {
   }
   // Receiving-lane centre offset at distance c from the centre (exit side).
   function exitLaneOffset(sec, lane, c) {
-    return mix(sec.exitNear[lane], sec.exitFar[lane], flare(sec, c));
+    return mix(sec.exitNear[lane], sec.exitFar[lane], flare(sec.exitFlare || sec, c));
   }
   const sectionHalf = (sec, c) => mix(sec.halfNear, sec.halfFar, flare(sec, c));
-  const exitHalf = (sec, c) => mix(sec.exitHalfNear, sec.exitHalfFar, flare(sec, c));
+  const exitHalf = (sec, c) => mix(sec.exitHalfNear, sec.exitHalfFar, flare(sec.exitFlare || sec, c));
   // Pavement half-width of one leg: entering section on one side,
   // leaving (receiving) section on the other; they may differ.
   function halfWidth(layout, leg, c) {
@@ -177,8 +203,16 @@ const Geometry = (function () {
     let exitApproach = spec.approach;
 
     if (spec.movement === 'T') {
+      // Entry and receiving lane offsets usually line up, but asymmetric
+      // approaches (Almon at Windsor: NB TR in at 3.6 m, one exit lane
+      // out at 1.8 m) shift the lane sideways across the box. Blend the
+      // shift over the box width instead of jumping at the centreline,
+      // which would put a kink in the path and crawl-speed curvature.
+      const boxHalf = inRoad.boxEdge;
       for (let a = start; a <= cfg.road.downstreamLength; a += fine) {
-        put(A, a, a < 0 ? laneOffset(inSec, spec.entryLane, -a) : exitLaneOffset(inSec, spec.exitLane, a));
+        const entry = laneOffset(inSec, spec.entryLane, Math.abs(a));
+        const exit = exitLaneOffset(inSec, spec.exitLane, Math.abs(a));
+        put(A, a, mix(entry, exit, smooth((a + boxHalf) / (2 * boxHalf))));
       }
     } else {
       const isLeft = spec.movement === 'L';
