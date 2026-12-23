@@ -1,0 +1,2212 @@
+{
+  "source_file": "24TM858.pdf",
+  "count_name": "24RQ858",
+  "site_code": "Main Ave at Dunbrack St",
+  "count_date": "2024-12-18",
+  "page_count": 11,
+  "approaches": [
+    {
+      "street": "Dunbrack St",
+      "direction": "Southbound"
+    },
+    {
+      "street": "Main Ave",
+      "direction": "Westbound"
+    },
+    {
+      "street": "Dunbrack St",
+      "direction": "Northbound"
+    },
+    {
+      "street": "Main Ave",
+      "direction": "Eastbound"
+    }
+  ],
+  "periods": [
+    {
+      "period": "AM",
+      "start_time": "07:00",
+      "end_time": "09:00",
+      "interval_count": 8
+    },
+    {
+      "period": "Midday",
+      "start_time": "11:00",
+      "end_time": "13:00",
+      "interval_count": 8
+    },
+    {
+      "period": "PM",
+      "start_time": "16:00",
+      "end_time": "18:00",
+      "interval_count": 8
+    }
+  ],
+  "intervals": [
+    {
+      "approaches": [
+        {
+          "right": 15,
+          "through": 52,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 72
+        },
+        {
+          "right": 6,
+          "through": 29,
+          "left": 30,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 65
+        },
+        {
+          "right": 54,
+          "through": 52,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 111
+        },
+        {
+          "right": 6,
+          "through": 49,
+          "left": 16,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 71
+        }
+      ],
+      "intersection_total_reported": 319,
+      "start_time": "07:00",
+      "end_time": "07:15",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 18,
+          "through": 60,
+          "left": 7,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 85
+        },
+        {
+          "right": 1,
+          "through": 40,
+          "left": 25,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 66
+        },
+        {
+          "right": 82,
+          "through": 58,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 144
+        },
+        {
+          "right": 15,
+          "through": 77,
+          "left": 19,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 111
+        }
+      ],
+      "intersection_total_reported": 406,
+      "start_time": "07:15",
+      "end_time": "07:30",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 16,
+          "through": 72,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 5,
+          "approach_total_reported": 93
+        },
+        {
+          "right": 5,
+          "through": 39,
+          "left": 30,
+          "u_turn": 0,
+          "peds_column": 9,
+          "approach_total_reported": 74
+        },
+        {
+          "right": 92,
+          "through": 65,
+          "left": 0,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 157
+        },
+        {
+          "right": 16,
+          "through": 67,
+          "left": 22,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 105
+        }
+      ],
+      "intersection_total_reported": 429,
+      "start_time": "07:30",
+      "end_time": "07:45",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 28,
+          "through": 89,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 40,
+          "approach_total_reported": 122
+        },
+        {
+          "right": 5,
+          "through": 65,
+          "left": 29,
+          "u_turn": 0,
+          "peds_column": 48,
+          "approach_total_reported": 99
+        },
+        {
+          "right": 66,
+          "through": 67,
+          "left": 2,
+          "u_turn": 0,
+          "peds_column": 27,
+          "approach_total_reported": 135
+        },
+        {
+          "right": 15,
+          "through": 107,
+          "left": 15,
+          "u_turn": 0,
+          "peds_column": 7,
+          "approach_total_reported": 137
+        }
+      ],
+      "intersection_total_reported": 493,
+      "start_time": "07:45",
+      "end_time": "08:00",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 26,
+          "through": 76,
+          "left": 6,
+          "u_turn": 0,
+          "peds_column": 17,
+          "approach_total_reported": 108
+        },
+        {
+          "right": 3,
+          "through": 73,
+          "left": 40,
+          "u_turn": 0,
+          "peds_column": 38,
+          "approach_total_reported": 116
+        },
+        {
+          "right": 50,
+          "through": 80,
+          "left": 2,
+          "u_turn": 0,
+          "peds_column": 28,
+          "approach_total_reported": 132
+        },
+        {
+          "right": 10,
+          "through": 94,
+          "left": 19,
+          "u_turn": 0,
+          "peds_column": 14,
+          "approach_total_reported": 123
+        }
+      ],
+      "intersection_total_reported": 479,
+      "start_time": "08:00",
+      "end_time": "08:15",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 23,
+          "through": 94,
+          "left": 6,
+          "u_turn": 0,
+          "peds_column": 13,
+          "approach_total_reported": 123
+        },
+        {
+          "right": 6,
+          "through": 73,
+          "left": 32,
+          "u_turn": 0,
+          "peds_column": 14,
+          "approach_total_reported": 111
+        },
+        {
+          "right": 48,
+          "through": 104,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 14,
+          "approach_total_reported": 156
+        },
+        {
+          "right": 11,
+          "through": 85,
+          "left": 20,
+          "u_turn": 0,
+          "peds_column": 9,
+          "approach_total_reported": 116
+        }
+      ],
+      "intersection_total_reported": 506,
+      "start_time": "08:15",
+      "end_time": "08:30",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 18,
+          "through": 91,
+          "left": 8,
+          "u_turn": 0,
+          "peds_column": 6,
+          "approach_total_reported": 117
+        },
+        {
+          "right": 3,
+          "through": 68,
+          "left": 30,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 101
+        },
+        {
+          "right": 45,
+          "through": 102,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 152
+        },
+        {
+          "right": 18,
+          "through": 54,
+          "left": 20,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 92
+        }
+      ],
+      "intersection_total_reported": 462,
+      "start_time": "08:30",
+      "end_time": "08:45",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 27,
+          "through": 85,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 116
+        },
+        {
+          "right": 7,
+          "through": 77,
+          "left": 38,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 122
+        },
+        {
+          "right": 39,
+          "through": 103,
+          "left": 3,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 145
+        },
+        {
+          "right": 16,
+          "through": 53,
+          "left": 33,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 102
+        }
+      ],
+      "intersection_total_reported": 485,
+      "start_time": "08:45",
+      "end_time": "09:00",
+      "period": "AM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 45,
+          "through": 77,
+          "left": 9,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 131
+        },
+        {
+          "right": 7,
+          "through": 55,
+          "left": 31,
+          "u_turn": 0,
+          "peds_column": 12,
+          "approach_total_reported": 93
+        },
+        {
+          "right": 28,
+          "through": 109,
+          "left": 6,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 143
+        },
+        {
+          "right": 7,
+          "through": 47,
+          "left": 38,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 92
+        }
+      ],
+      "intersection_total_reported": 459,
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 39,
+          "through": 101,
+          "left": 8,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 148
+        },
+        {
+          "right": 6,
+          "through": 65,
+          "left": 36,
+          "u_turn": 0,
+          "peds_column": 51,
+          "approach_total_reported": 107
+        },
+        {
+          "right": 25,
+          "through": 103,
+          "left": 3,
+          "u_turn": 1,
+          "peds_column": 2,
+          "approach_total_reported": 132
+        },
+        {
+          "right": 7,
+          "through": 59,
+          "left": 34,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 100
+        }
+      ],
+      "intersection_total_reported": 487,
+      "start_time": "11:15",
+      "end_time": "11:30",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 42,
+          "through": 89,
+          "left": 6,
+          "u_turn": 0,
+          "peds_column": 6,
+          "approach_total_reported": 137
+        },
+        {
+          "right": 11,
+          "through": 70,
+          "left": 40,
+          "u_turn": 1,
+          "peds_column": 3,
+          "approach_total_reported": 122
+        },
+        {
+          "right": 30,
+          "through": 96,
+          "left": 3,
+          "u_turn": 1,
+          "peds_column": 7,
+          "approach_total_reported": 130
+        },
+        {
+          "right": 6,
+          "through": 55,
+          "left": 41,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 102
+        }
+      ],
+      "intersection_total_reported": 491,
+      "start_time": "11:30",
+      "end_time": "11:45",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 46,
+          "through": 94,
+          "left": 6,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 146
+        },
+        {
+          "right": 13,
+          "through": 68,
+          "left": 33,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 114
+        },
+        {
+          "right": 37,
+          "through": 124,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 11,
+          "approach_total_reported": 165
+        },
+        {
+          "right": 7,
+          "through": 54,
+          "left": 49,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 110
+        }
+      ],
+      "intersection_total_reported": 535,
+      "start_time": "11:45",
+      "end_time": "12:00",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 35,
+          "through": 88,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 127
+        },
+        {
+          "right": 13,
+          "through": 65,
+          "left": 31,
+          "u_turn": 0,
+          "peds_column": 17,
+          "approach_total_reported": 109
+        },
+        {
+          "right": 21,
+          "through": 98,
+          "left": 9,
+          "u_turn": 0,
+          "peds_column": 7,
+          "approach_total_reported": 128
+        },
+        {
+          "right": 14,
+          "through": 68,
+          "left": 54,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 136
+        }
+      ],
+      "intersection_total_reported": 500,
+      "start_time": "12:00",
+      "end_time": "12:15",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 31,
+          "through": 106,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 5,
+          "approach_total_reported": 142
+        },
+        {
+          "right": 13,
+          "through": 68,
+          "left": 28,
+          "u_turn": 0,
+          "peds_column": 5,
+          "approach_total_reported": 109
+        },
+        {
+          "right": 48,
+          "through": 122,
+          "left": 17,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 187
+        },
+        {
+          "right": 7,
+          "through": 58,
+          "left": 37,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 102
+        }
+      ],
+      "intersection_total_reported": 540,
+      "start_time": "12:15",
+      "end_time": "12:30",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 44,
+          "through": 91,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 140
+        },
+        {
+          "right": 12,
+          "through": 71,
+          "left": 41,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 124
+        },
+        {
+          "right": 26,
+          "through": 97,
+          "left": 7,
+          "u_turn": 0,
+          "peds_column": 9,
+          "approach_total_reported": 130
+        },
+        {
+          "right": 9,
+          "through": 68,
+          "left": 49,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 126
+        }
+      ],
+      "intersection_total_reported": 520,
+      "start_time": "12:30",
+      "end_time": "12:45",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 41,
+          "through": 83,
+          "left": 9,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 133
+        },
+        {
+          "right": 12,
+          "through": 73,
+          "left": 32,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 117
+        },
+        {
+          "right": 21,
+          "through": 147,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 173
+        },
+        {
+          "right": 9,
+          "through": 70,
+          "left": 41,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 120
+        }
+      ],
+      "intersection_total_reported": 543,
+      "start_time": "12:45",
+      "end_time": "13:00",
+      "period": "Midday"
+    },
+    {
+      "approaches": [
+        {
+          "right": 50,
+          "through": 135,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 190
+        },
+        {
+          "right": 12,
+          "through": 83,
+          "left": 67,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 162
+        },
+        {
+          "right": 44,
+          "through": 143,
+          "left": 9,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 196
+        },
+        {
+          "right": 9,
+          "through": 76,
+          "left": 60,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 145
+        }
+      ],
+      "intersection_total_reported": 693,
+      "start_time": "16:00",
+      "end_time": "16:15",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 40,
+          "through": 113,
+          "left": 10,
+          "u_turn": 0,
+          "peds_column": 10,
+          "approach_total_reported": 163
+        },
+        {
+          "right": 6,
+          "through": 85,
+          "left": 65,
+          "u_turn": 0,
+          "peds_column": 15,
+          "approach_total_reported": 156
+        },
+        {
+          "right": 53,
+          "through": 136,
+          "left": 8,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 197
+        },
+        {
+          "right": 13,
+          "through": 74,
+          "left": 60,
+          "u_turn": 0,
+          "peds_column": 9,
+          "approach_total_reported": 147
+        }
+      ],
+      "intersection_total_reported": 663,
+      "start_time": "16:15",
+      "end_time": "16:30",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 39,
+          "through": 123,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 167
+        },
+        {
+          "right": 9,
+          "through": 81,
+          "left": 72,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 162
+        },
+        {
+          "right": 35,
+          "through": 111,
+          "left": 11,
+          "u_turn": 0,
+          "peds_column": 5,
+          "approach_total_reported": 157
+        },
+        {
+          "right": 23,
+          "through": 64,
+          "left": 48,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 135
+        }
+      ],
+      "intersection_total_reported": 621,
+      "start_time": "16:30",
+      "end_time": "16:45",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 45,
+          "through": 104,
+          "left": 6,
+          "u_turn": 1,
+          "peds_column": 10,
+          "approach_total_reported": 156
+        },
+        {
+          "right": 14,
+          "through": 96,
+          "left": 49,
+          "u_turn": 0,
+          "peds_column": 11,
+          "approach_total_reported": 159
+        },
+        {
+          "right": 47,
+          "through": 141,
+          "left": 8,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 196
+        },
+        {
+          "right": 16,
+          "through": 83,
+          "left": 67,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 166
+        }
+      ],
+      "intersection_total_reported": 677,
+      "start_time": "16:45",
+      "end_time": "17:00",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 49,
+          "through": 106,
+          "left": 4,
+          "u_turn": 1,
+          "peds_column": 8,
+          "approach_total_reported": 160
+        },
+        {
+          "right": 6,
+          "through": 81,
+          "left": 66,
+          "u_turn": 0,
+          "peds_column": 10,
+          "approach_total_reported": 153
+        },
+        {
+          "right": 58,
+          "through": 122,
+          "left": 4,
+          "u_turn": 0,
+          "peds_column": 6,
+          "approach_total_reported": 184
+        },
+        {
+          "right": 15,
+          "through": 67,
+          "left": 67,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 149
+        }
+      ],
+      "intersection_total_reported": 646,
+      "start_time": "17:00",
+      "end_time": "17:15",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 35,
+          "through": 111,
+          "left": 1,
+          "u_turn": 2,
+          "peds_column": 6,
+          "approach_total_reported": 149
+        },
+        {
+          "right": 11,
+          "through": 91,
+          "left": 75,
+          "u_turn": 0,
+          "peds_column": 4,
+          "approach_total_reported": 177
+        },
+        {
+          "right": 50,
+          "through": 142,
+          "left": 9,
+          "u_turn": 1,
+          "peds_column": 4,
+          "approach_total_reported": 202
+        },
+        {
+          "right": 12,
+          "through": 78,
+          "left": 71,
+          "u_turn": 0,
+          "peds_column": 3,
+          "approach_total_reported": 161
+        }
+      ],
+      "intersection_total_reported": 689,
+      "start_time": "17:15",
+      "end_time": "17:30",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 52,
+          "through": 114,
+          "left": 5,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 171
+        },
+        {
+          "right": 3,
+          "through": 74,
+          "left": 47,
+          "u_turn": 0,
+          "peds_column": 1,
+          "approach_total_reported": 124
+        },
+        {
+          "right": 52,
+          "through": 144,
+          "left": 7,
+          "u_turn": 1,
+          "peds_column": 3,
+          "approach_total_reported": 204
+        },
+        {
+          "right": 14,
+          "through": 75,
+          "left": 56,
+          "u_turn": 0,
+          "peds_column": 2,
+          "approach_total_reported": 145
+        }
+      ],
+      "intersection_total_reported": 644,
+      "start_time": "17:30",
+      "end_time": "17:45",
+      "period": "PM"
+    },
+    {
+      "approaches": [
+        {
+          "right": 34,
+          "through": 111,
+          "left": 2,
+          "u_turn": 0,
+          "peds_column": 14,
+          "approach_total_reported": 147
+        },
+        {
+          "right": 9,
+          "through": 69,
+          "left": 36,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 114
+        },
+        {
+          "right": 47,
+          "through": 138,
+          "left": 9,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 194
+        },
+        {
+          "right": 6,
+          "through": 74,
+          "left": 45,
+          "u_turn": 0,
+          "peds_column": 5,
+          "approach_total_reported": 125
+        }
+      ],
+      "intersection_total_reported": 580,
+      "start_time": "17:45",
+      "end_time": "18:00",
+      "period": "PM"
+    }
+  ],
+  "hourly_totals_reported": [
+    {
+      "approaches": [
+        {
+          "right": 77,
+          "through": 273,
+          "left": 22,
+          "u_turn": 0,
+          "peds_column": 46,
+          "approach_total_reported": 372
+        },
+        {
+          "right": 17,
+          "through": 173,
+          "left": 114,
+          "u_turn": 0,
+          "peds_column": 62,
+          "approach_total_reported": 304
+        },
+        {
+          "right": 294,
+          "through": 242,
+          "left": 11,
+          "u_turn": 0,
+          "peds_column": 32,
+          "approach_total_reported": 547
+        },
+        {
+          "right": 52,
+          "through": 300,
+          "left": 72,
+          "u_turn": 0,
+          "peds_column": 16,
+          "approach_total_reported": 424
+        }
+      ],
+      "intersection_total_reported": 1647
+    },
+    {
+      "approaches": [
+        {
+          "right": 94,
+          "through": 346,
+          "left": 24,
+          "u_turn": 0,
+          "peds_column": 39,
+          "approach_total_reported": 464
+        },
+        {
+          "right": 19,
+          "through": 291,
+          "left": 140,
+          "u_turn": 0,
+          "peds_column": 58,
+          "approach_total_reported": 450
+        },
+        {
+          "right": 182,
+          "through": 389,
+          "left": 14,
+          "u_turn": 0,
+          "peds_column": 45,
+          "approach_total_reported": 585
+        },
+        {
+          "right": 55,
+          "through": 286,
+          "left": 92,
+          "u_turn": 0,
+          "peds_column": 27,
+          "approach_total_reported": 433
+        }
+      ],
+      "intersection_total_reported": 1932
+    },
+    {
+      "approaches": [
+        {
+          "right": 172,
+          "through": 361,
+          "left": 29,
+          "u_turn": 0,
+          "peds_column": 12,
+          "approach_total_reported": 562
+        },
+        {
+          "right": 37,
+          "through": 258,
+          "left": 140,
+          "u_turn": 1,
+          "peds_column": 67,
+          "approach_total_reported": 436
+        },
+        {
+          "right": 120,
+          "through": 432,
+          "left": 16,
+          "u_turn": 2,
+          "peds_column": 21,
+          "approach_total_reported": 570
+        },
+        {
+          "right": 27,
+          "through": 215,
+          "left": 162,
+          "u_turn": 0,
+          "peds_column": 8,
+          "approach_total_reported": 404
+        }
+      ],
+      "intersection_total_reported": 1972
+    },
+    {
+      "approaches": [
+        {
+          "right": 151,
+          "through": 368,
+          "left": 23,
+          "u_turn": 0,
+          "peds_column": 18,
+          "approach_total_reported": 542
+        },
+        {
+          "right": 50,
+          "through": 277,
+          "left": 132,
+          "u_turn": 0,
+          "peds_column": 29,
+          "approach_total_reported": 459
+        },
+        {
+          "right": 116,
+          "through": 464,
+          "left": 38,
+          "u_turn": 0,
+          "peds_column": 21,
+          "approach_total_reported": 618
+        },
+        {
+          "right": 39,
+          "through": 264,
+          "left": 181,
+          "u_turn": 0,
+          "peds_column": 10,
+          "approach_total_reported": 484
+        }
+      ],
+      "intersection_total_reported": 2103
+    },
+    {
+      "approaches": [
+        {
+          "right": 174,
+          "through": 475,
+          "left": 26,
+          "u_turn": 1,
+          "peds_column": 36,
+          "approach_total_reported": 676
+        },
+        {
+          "right": 41,
+          "through": 345,
+          "left": 253,
+          "u_turn": 0,
+          "peds_column": 32,
+          "approach_total_reported": 639
+        },
+        {
+          "right": 179,
+          "through": 531,
+          "left": 36,
+          "u_turn": 0,
+          "peds_column": 16,
+          "approach_total_reported": 746
+        },
+        {
+          "right": 61,
+          "through": 297,
+          "left": 235,
+          "u_turn": 0,
+          "peds_column": 15,
+          "approach_total_reported": 593
+        }
+      ],
+      "intersection_total_reported": 2654
+    },
+    {
+      "approaches": [
+        {
+          "right": 170,
+          "through": 442,
+          "left": 12,
+          "u_turn": 3,
+          "peds_column": 29,
+          "approach_total_reported": 627
+        },
+        {
+          "right": 29,
+          "through": 315,
+          "left": 224,
+          "u_turn": 0,
+          "peds_column": 23,
+          "approach_total_reported": 568
+        },
+        {
+          "right": 207,
+          "through": 546,
+          "left": 29,
+          "u_turn": 2,
+          "peds_column": 21,
+          "approach_total_reported": 784
+        },
+        {
+          "right": 47,
+          "through": 294,
+          "left": 239,
+          "u_turn": 0,
+          "peds_column": 10,
+          "approach_total_reported": 580
+        }
+      ],
+      "intersection_total_reported": 2559
+    }
+  ],
+  "grand_total_reported": {
+    "approaches": [
+      {
+        "right": 838,
+        "through": 2265,
+        "left": 136,
+        "u_turn": 4,
+        "peds_column": 180,
+        "approach_total_reported": 3243
+      },
+      {
+        "right": 193,
+        "through": 1659,
+        "left": 1003,
+        "u_turn": 1,
+        "peds_column": 271,
+        "approach_total_reported": 2856
+      },
+      {
+        "right": 1098,
+        "through": 2604,
+        "left": 144,
+        "u_turn": 4,
+        "peds_column": 156,
+        "approach_total_reported": 3850
+      },
+      {
+        "right": 281,
+        "through": 1656,
+        "left": 981,
+        "u_turn": 0,
+        "peds_column": 86,
+        "approach_total_reported": 2918
+      }
+    ],
+    "intersection_total_reported": 12867
+  },
+  "classification": {
+    "all_vehicles_no_classification": {
+      "approaches": [
+        {
+          "right": 838,
+          "through": 2265,
+          "left": 136,
+          "u_turn": 4,
+          "peds_column": 0,
+          "approach_total_reported": 3243
+        },
+        {
+          "right": 193,
+          "through": 1659,
+          "left": 1003,
+          "u_turn": 1,
+          "peds_column": 0,
+          "approach_total_reported": 2856
+        },
+        {
+          "right": 1098,
+          "through": 2604,
+          "left": 144,
+          "u_turn": 4,
+          "peds_column": 0,
+          "approach_total_reported": 3850
+        },
+        {
+          "right": 281,
+          "through": 1656,
+          "left": 981,
+          "u_turn": 0,
+          "peds_column": 0,
+          "approach_total_reported": 2918
+        }
+      ],
+      "intersection_total_reported": 12867
+    },
+    "pedestrians_by_approach": [
+      180,
+      271,
+      155,
+      84
+    ],
+    "pedestrians_total": 690,
+    "bicycles_on_crosswalk_by_approach_derived": [
+      0,
+      0,
+      1,
+      2
+    ],
+    "bicycles_on_crosswalk_total_derived": 3
+  },
+  "peak_hours": [
+    {
+      "peak_hour_start": "07:45",
+      "intervals": [
+        {
+          "start_time": "07:45",
+          "approaches": [
+            {
+              "right": 28,
+              "through": 89,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 40,
+              "approach_total_reported": 122
+            },
+            {
+              "right": 5,
+              "through": 65,
+              "left": 29,
+              "u_turn": 0,
+              "peds_column": 48,
+              "approach_total_reported": 99
+            },
+            {
+              "right": 66,
+              "through": 67,
+              "left": 2,
+              "u_turn": 0,
+              "peds_column": 27,
+              "approach_total_reported": 135
+            },
+            {
+              "right": 15,
+              "through": 107,
+              "left": 15,
+              "u_turn": 0,
+              "peds_column": 7,
+              "approach_total_reported": 137
+            }
+          ],
+          "intersection_total_reported": 493
+        },
+        {
+          "start_time": "08:00",
+          "approaches": [
+            {
+              "right": 26,
+              "through": 76,
+              "left": 6,
+              "u_turn": 0,
+              "peds_column": 17,
+              "approach_total_reported": 108
+            },
+            {
+              "right": 3,
+              "through": 73,
+              "left": 40,
+              "u_turn": 0,
+              "peds_column": 38,
+              "approach_total_reported": 116
+            },
+            {
+              "right": 50,
+              "through": 80,
+              "left": 2,
+              "u_turn": 0,
+              "peds_column": 28,
+              "approach_total_reported": 132
+            },
+            {
+              "right": 10,
+              "through": 94,
+              "left": 19,
+              "u_turn": 0,
+              "peds_column": 14,
+              "approach_total_reported": 123
+            }
+          ],
+          "intersection_total_reported": 479
+        },
+        {
+          "start_time": "08:15",
+          "approaches": [
+            {
+              "right": 23,
+              "through": 94,
+              "left": 6,
+              "u_turn": 0,
+              "peds_column": 13,
+              "approach_total_reported": 123
+            },
+            {
+              "right": 6,
+              "through": 73,
+              "left": 32,
+              "u_turn": 0,
+              "peds_column": 14,
+              "approach_total_reported": 111
+            },
+            {
+              "right": 48,
+              "through": 104,
+              "left": 4,
+              "u_turn": 0,
+              "peds_column": 14,
+              "approach_total_reported": 156
+            },
+            {
+              "right": 11,
+              "through": 85,
+              "left": 20,
+              "u_turn": 0,
+              "peds_column": 9,
+              "approach_total_reported": 116
+            }
+          ],
+          "intersection_total_reported": 506
+        },
+        {
+          "start_time": "08:30",
+          "approaches": [
+            {
+              "right": 18,
+              "through": 91,
+              "left": 8,
+              "u_turn": 0,
+              "peds_column": 6,
+              "approach_total_reported": 117
+            },
+            {
+              "right": 3,
+              "through": 68,
+              "left": 30,
+              "u_turn": 0,
+              "peds_column": 4,
+              "approach_total_reported": 101
+            },
+            {
+              "right": 45,
+              "through": 102,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 152
+            },
+            {
+              "right": 18,
+              "through": 54,
+              "left": 20,
+              "u_turn": 0,
+              "peds_column": 2,
+              "approach_total_reported": 92
+            }
+          ],
+          "intersection_total_reported": 462
+        }
+      ],
+      "total": {
+        "approaches": [
+          {
+            "right": 95,
+            "through": 350,
+            "left": 25,
+            "u_turn": 0,
+            "peds_column": 76,
+            "approach_total_reported": 470
+          },
+          {
+            "right": 17,
+            "through": 279,
+            "left": 131,
+            "u_turn": 0,
+            "peds_column": 104,
+            "approach_total_reported": 427
+          },
+          {
+            "right": 209,
+            "through": 353,
+            "left": 13,
+            "u_turn": 0,
+            "peds_column": 72,
+            "approach_total_reported": 575
+          },
+          {
+            "right": 54,
+            "through": 340,
+            "left": 74,
+            "u_turn": 0,
+            "peds_column": 32,
+            "approach_total_reported": 468
+          }
+        ],
+        "intersection_total_reported": 1940
+      },
+      "phf_reported": [
+        0.848,
+        0.931,
+        0.781,
+        0.0,
+        null,
+        0.955,
+        0.708,
+        0.955,
+        0.819,
+        0.0,
+        null,
+        0.92,
+        0.792,
+        0.849,
+        0.65,
+        0.0,
+        null,
+        0.921,
+        0.75,
+        0.794,
+        0.925,
+        0.0,
+        null,
+        0.854,
+        0.958
+      ]
+    },
+    {
+      "peak_hour_start": "11:00",
+      "intervals": [
+        {
+          "start_time": "11:00",
+          "approaches": [
+            {
+              "right": 45,
+              "through": 77,
+              "left": 9,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 131
+            },
+            {
+              "right": 7,
+              "through": 55,
+              "left": 31,
+              "u_turn": 0,
+              "peds_column": 12,
+              "approach_total_reported": 93
+            },
+            {
+              "right": 28,
+              "through": 109,
+              "left": 6,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 143
+            },
+            {
+              "right": 7,
+              "through": 47,
+              "left": 38,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 92
+            }
+          ],
+          "intersection_total_reported": 459
+        },
+        {
+          "start_time": "11:15",
+          "approaches": [
+            {
+              "right": 39,
+              "through": 101,
+              "left": 8,
+              "u_turn": 0,
+              "peds_column": 4,
+              "approach_total_reported": 148
+            },
+            {
+              "right": 6,
+              "through": 65,
+              "left": 36,
+              "u_turn": 0,
+              "peds_column": 51,
+              "approach_total_reported": 107
+            },
+            {
+              "right": 25,
+              "through": 103,
+              "left": 3,
+              "u_turn": 1,
+              "peds_column": 2,
+              "approach_total_reported": 132
+            },
+            {
+              "right": 7,
+              "through": 59,
+              "left": 34,
+              "u_turn": 0,
+              "peds_column": 0,
+              "approach_total_reported": 100
+            }
+          ],
+          "intersection_total_reported": 487
+        },
+        {
+          "start_time": "11:30",
+          "approaches": [
+            {
+              "right": 42,
+              "through": 89,
+              "left": 6,
+              "u_turn": 0,
+              "peds_column": 6,
+              "approach_total_reported": 137
+            },
+            {
+              "right": 11,
+              "through": 70,
+              "left": 40,
+              "u_turn": 1,
+              "peds_column": 3,
+              "approach_total_reported": 122
+            },
+            {
+              "right": 30,
+              "through": 96,
+              "left": 3,
+              "u_turn": 1,
+              "peds_column": 7,
+              "approach_total_reported": 130
+            },
+            {
+              "right": 6,
+              "through": 55,
+              "left": 41,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 102
+            }
+          ],
+          "intersection_total_reported": 491
+        },
+        {
+          "start_time": "11:45",
+          "approaches": [
+            {
+              "right": 46,
+              "through": 94,
+              "left": 6,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 146
+            },
+            {
+              "right": 13,
+              "through": 68,
+              "left": 33,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 114
+            },
+            {
+              "right": 37,
+              "through": 124,
+              "left": 4,
+              "u_turn": 0,
+              "peds_column": 11,
+              "approach_total_reported": 165
+            },
+            {
+              "right": 7,
+              "through": 54,
+              "left": 49,
+              "u_turn": 0,
+              "peds_column": 4,
+              "approach_total_reported": 110
+            }
+          ],
+          "intersection_total_reported": 535
+        }
+      ],
+      "total": {
+        "approaches": [
+          {
+            "right": 172,
+            "through": 361,
+            "left": 29,
+            "u_turn": 0,
+            "peds_column": 12,
+            "approach_total_reported": 562
+          },
+          {
+            "right": 37,
+            "through": 258,
+            "left": 140,
+            "u_turn": 1,
+            "peds_column": 67,
+            "approach_total_reported": 436
+          },
+          {
+            "right": 120,
+            "through": 432,
+            "left": 16,
+            "u_turn": 2,
+            "peds_column": 21,
+            "approach_total_reported": 570
+          },
+          {
+            "right": 27,
+            "through": 215,
+            "left": 162,
+            "u_turn": 0,
+            "peds_column": 8,
+            "approach_total_reported": 404
+          }
+        ],
+        "intersection_total_reported": 1972
+      },
+      "phf_reported": [
+        0.935,
+        0.894,
+        0.806,
+        0.0,
+        null,
+        0.949,
+        0.712,
+        0.921,
+        0.875,
+        0.25,
+        null,
+        0.893,
+        0.811,
+        0.871,
+        0.667,
+        0.5,
+        null,
+        0.864,
+        0.964,
+        0.911,
+        0.827,
+        0.0,
+        null,
+        0.918,
+        0.921
+      ]
+    },
+    {
+      "peak_hour_start": "12:00",
+      "intervals": [
+        {
+          "start_time": "12:00",
+          "approaches": [
+            {
+              "right": 35,
+              "through": 88,
+              "left": 4,
+              "u_turn": 0,
+              "peds_column": 8,
+              "approach_total_reported": 127
+            },
+            {
+              "right": 13,
+              "through": 65,
+              "left": 31,
+              "u_turn": 0,
+              "peds_column": 17,
+              "approach_total_reported": 109
+            },
+            {
+              "right": 21,
+              "through": 98,
+              "left": 9,
+              "u_turn": 0,
+              "peds_column": 7,
+              "approach_total_reported": 128
+            },
+            {
+              "right": 14,
+              "through": 68,
+              "left": 54,
+              "u_turn": 0,
+              "peds_column": 8,
+              "approach_total_reported": 136
+            }
+          ],
+          "intersection_total_reported": 500
+        },
+        {
+          "start_time": "12:15",
+          "approaches": [
+            {
+              "right": 31,
+              "through": 106,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 5,
+              "approach_total_reported": 142
+            },
+            {
+              "right": 13,
+              "through": 68,
+              "left": 28,
+              "u_turn": 0,
+              "peds_column": 5,
+              "approach_total_reported": 109
+            },
+            {
+              "right": 48,
+              "through": 122,
+              "left": 17,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 187
+            },
+            {
+              "right": 7,
+              "through": 58,
+              "left": 37,
+              "u_turn": 0,
+              "peds_column": 2,
+              "approach_total_reported": 102
+            }
+          ],
+          "intersection_total_reported": 540
+        },
+        {
+          "start_time": "12:30",
+          "approaches": [
+            {
+              "right": 44,
+              "through": 91,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 2,
+              "approach_total_reported": 140
+            },
+            {
+              "right": 12,
+              "through": 71,
+              "left": 41,
+              "u_turn": 0,
+              "peds_column": 4,
+              "approach_total_reported": 124
+            },
+            {
+              "right": 26,
+              "through": 97,
+              "left": 7,
+              "u_turn": 0,
+              "peds_column": 9,
+              "approach_total_reported": 130
+            },
+            {
+              "right": 9,
+              "through": 68,
+              "left": 49,
+              "u_turn": 0,
+              "peds_column": 0,
+              "approach_total_reported": 126
+            }
+          ],
+          "intersection_total_reported": 520
+        },
+        {
+          "start_time": "12:45",
+          "approaches": [
+            {
+              "right": 41,
+              "through": 83,
+              "left": 9,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 133
+            },
+            {
+              "right": 12,
+              "through": 73,
+              "left": 32,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 117
+            },
+            {
+              "right": 21,
+              "through": 147,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 2,
+              "approach_total_reported": 173
+            },
+            {
+              "right": 9,
+              "through": 70,
+              "left": 41,
+              "u_turn": 0,
+              "peds_column": 0,
+              "approach_total_reported": 120
+            }
+          ],
+          "intersection_total_reported": 543
+        }
+      ],
+      "total": {
+        "approaches": [
+          {
+            "right": 151,
+            "through": 368,
+            "left": 23,
+            "u_turn": 0,
+            "peds_column": 18,
+            "approach_total_reported": 542
+          },
+          {
+            "right": 50,
+            "through": 277,
+            "left": 132,
+            "u_turn": 0,
+            "peds_column": 29,
+            "approach_total_reported": 459
+          },
+          {
+            "right": 116,
+            "through": 464,
+            "left": 38,
+            "u_turn": 0,
+            "peds_column": 21,
+            "approach_total_reported": 618
+          },
+          {
+            "right": 39,
+            "through": 264,
+            "left": 181,
+            "u_turn": 0,
+            "peds_column": 10,
+            "approach_total_reported": 484
+          }
+        ],
+        "intersection_total_reported": 2103
+      },
+      "phf_reported": [
+        0.858,
+        0.868,
+        0.639,
+        0.0,
+        null,
+        0.954,
+        0.962,
+        0.949,
+        0.805,
+        0.0,
+        null,
+        0.925,
+        0.604,
+        0.789,
+        0.559,
+        0.0,
+        null,
+        0.826,
+        0.696,
+        0.943,
+        0.838,
+        0.0,
+        null,
+        0.89,
+        0.968
+      ]
+    },
+    {
+      "peak_hour_start": "16:45",
+      "intervals": [
+        {
+          "start_time": "16:45",
+          "approaches": [
+            {
+              "right": 45,
+              "through": 104,
+              "left": 6,
+              "u_turn": 1,
+              "peds_column": 10,
+              "approach_total_reported": 156
+            },
+            {
+              "right": 14,
+              "through": 96,
+              "left": 49,
+              "u_turn": 0,
+              "peds_column": 11,
+              "approach_total_reported": 159
+            },
+            {
+              "right": 47,
+              "through": 141,
+              "left": 8,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 196
+            },
+            {
+              "right": 16,
+              "through": 83,
+              "left": 67,
+              "u_turn": 0,
+              "peds_column": 0,
+              "approach_total_reported": 166
+            }
+          ],
+          "intersection_total_reported": 677
+        },
+        {
+          "start_time": "17:00",
+          "approaches": [
+            {
+              "right": 49,
+              "through": 106,
+              "left": 4,
+              "u_turn": 1,
+              "peds_column": 8,
+              "approach_total_reported": 160
+            },
+            {
+              "right": 6,
+              "through": 81,
+              "left": 66,
+              "u_turn": 0,
+              "peds_column": 10,
+              "approach_total_reported": 153
+            },
+            {
+              "right": 58,
+              "through": 122,
+              "left": 4,
+              "u_turn": 0,
+              "peds_column": 6,
+              "approach_total_reported": 184
+            },
+            {
+              "right": 15,
+              "through": 67,
+              "left": 67,
+              "u_turn": 0,
+              "peds_column": 0,
+              "approach_total_reported": 149
+            }
+          ],
+          "intersection_total_reported": 646
+        },
+        {
+          "start_time": "17:15",
+          "approaches": [
+            {
+              "right": 35,
+              "through": 111,
+              "left": 1,
+              "u_turn": 2,
+              "peds_column": 6,
+              "approach_total_reported": 149
+            },
+            {
+              "right": 11,
+              "through": 91,
+              "left": 75,
+              "u_turn": 0,
+              "peds_column": 4,
+              "approach_total_reported": 177
+            },
+            {
+              "right": 50,
+              "through": 142,
+              "left": 9,
+              "u_turn": 1,
+              "peds_column": 4,
+              "approach_total_reported": 202
+            },
+            {
+              "right": 12,
+              "through": 78,
+              "left": 71,
+              "u_turn": 0,
+              "peds_column": 3,
+              "approach_total_reported": 161
+            }
+          ],
+          "intersection_total_reported": 689
+        },
+        {
+          "start_time": "17:30",
+          "approaches": [
+            {
+              "right": 52,
+              "through": 114,
+              "left": 5,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 171
+            },
+            {
+              "right": 3,
+              "through": 74,
+              "left": 47,
+              "u_turn": 0,
+              "peds_column": 1,
+              "approach_total_reported": 124
+            },
+            {
+              "right": 52,
+              "through": 144,
+              "left": 7,
+              "u_turn": 1,
+              "peds_column": 3,
+              "approach_total_reported": 204
+            },
+            {
+              "right": 14,
+              "through": 75,
+              "left": 56,
+              "u_turn": 0,
+              "peds_column": 2,
+              "approach_total_reported": 145
+            }
+          ],
+          "intersection_total_reported": 644
+        }
+      ],
+      "total": {
+        "approaches": [
+          {
+            "right": 181,
+            "through": 435,
+            "left": 16,
+            "u_turn": 4,
+            "peds_column": 25,
+            "approach_total_reported": 636
+          },
+          {
+            "right": 34,
+            "through": 342,
+            "left": 237,
+            "u_turn": 0,
+            "peds_column": 26,
+            "approach_total_reported": 613
+          },
+          {
+            "right": 207,
+            "through": 549,
+            "left": 28,
+            "u_turn": 2,
+            "peds_column": 16,
+            "approach_total_reported": 786
+          },
+          {
+            "right": 57,
+            "through": 303,
+            "left": 261,
+            "u_turn": 0,
+            "peds_column": 5,
+            "approach_total_reported": 621
+          }
+        ],
+        "intersection_total_reported": 2656
+      },
+      "phf_reported": [
+        0.87,
+        0.954,
+        0.667,
+        0.5,
+        null,
+        0.93,
+        0.607,
+        0.891,
+        0.79,
+        0.0,
+        null,
+        0.866,
+        0.892,
+        0.953,
+        0.778,
+        0.5,
+        null,
+        0.963,
+        0.891,
+        0.913,
+        0.919,
+        0.0,
+        null,
+        0.935,
+        0.964
+      ]
+    }
+  ],
+  "notes": [
+    "Approach Total and Intersection Total count vehicles only; the Peds column is excluded.",
+    "The Peds column combines pedestrians and bicycles on crosswalk.",
+    "No vehicle-class split is present: the report classifies all vehicles together."
+  ]
+}
