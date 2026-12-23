@@ -118,12 +118,19 @@ const INTERSECTIONS = [
         shortName: 'Connaught Ave',
         speedKmh: 50,
         // Dual left-turn lanes: confirmed on Google Maps 23 Dec 2026 for the
-        // NB approach (227 lefts/15 min in the PM peak needs two lanes). The
-        // engine mirrors bays in both directions, so SB gets dual bays too;
-        // SB left demand is 0 in every interval, so they stay empty.
-        // Three approach lanes in reality (L, L, through+right), not four:
-        // corrected 23 Dec 2026 after Sagar flagged the extra through lane.
+        // NB approach (227 lefts/15 min in the PM peak needs two lanes).
+        // Three NB approach lanes in reality (L, L, through+right), not
+        // four: corrected 23 Dec 2026 after Sagar flagged the extra
+        // through lane. SB approach (traffic from the north) has NO left
+        // turn (Sagar, 23 Dec 2026, clarifying "from north" — NB dual
+        // lefts remain, they are the biggest movement). SB lefts are
+        // ~2/day in the count; SB is right-dominant (16:00 PM: right 116,
+        // through 59 per 15 min). Satellite north leg shows two queued
+        // SB columns and no channelized slip lane/island, arrows not
+        // legible, so SB is modelled as through + through/right —
+        // inferred, worth Sagar's confirmation.
         approachLanes: ['L', 'L', 'TR'],
+        approachLanesByDirection: { SB: ['T', 'TR'] },
         exitLanes: 2,
         median: { width: 4.8 },
         leftBay: { length: 45, taper: 22 }
@@ -170,12 +177,12 @@ const INTERSECTIONS = [
       // other in the box and deadlock. Each heavy left now leads with its own
       // through traffic while the opposing approach is held. 120 s cycle,
       // greens sized to the PM volumes (NB left 848 veh/h over two lanes).
-      // Note (23 Dec 2026): Connaught corrected to three approach lanes
-      // (L, L, TR), so SB through+right share one lane and queue heavily in
-      // the PM peak under this illustrative timing (held 118-137 veh at
-      // interval end in the checker). A rebalance toward Connaught through
-      // was tried and made total held worse, so greens are unchanged. The
-      // real SB lane layout/phasing may differ; engine mirrors both ways.
+      // Note (23 Dec 2026): SB Connaught has no left turn (Sagar), so SB
+      // is modelled T + TR instead of mirrored dual left bays; that
+      // removed the heavy SB queueing (checker held 110 -> 27 veh at
+      // 16:00, SB through delay ~271 s -> 48 s). Greens unchanged; SB
+      // still runs only in the Connaught-through phase (held during the
+      // NB lead), with right-on-red as elsewhere.
       phases: [
         { id: 'connaught-nb', name: 'Connaught NB left arrow + through', green: 34,
           go: ['NB.L', 'NB.T', 'NB.R'], yield: [], walk: [],
