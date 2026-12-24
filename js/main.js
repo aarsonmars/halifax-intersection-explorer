@@ -62,7 +62,9 @@ function initExplorer() {
     const uTurns = intervals.reduce((n, i) => n + i.counts.reduce((m, c) => m + c[3], 0), 0);
     el('title').textContent = place.name;
     el('count-date').textContent = place.countDate;
-    el('note-counted').textContent = place.sourceName + ' ' + place.sourceFile + ', ' + place.countDate + ': '
+    el('note-counted').innerHTML = place.sourceName + ' '
+      + '<a href="https://files.halifax.ca/open-data/documents/traffic_studies/' + place.sourceFile
+      + '" target="_blank" rel="noopener">' + place.sourceFile + ' (original count PDF)</a>, ' + place.countDate + ': '
       + all.toLocaleString('en-CA') + ' vehicles and ' + people + ' crosswalk users over six hours, in 15-minute totals by movement. '
       + 'One car is drawn for each vehicle counted and one dot for each crosswalk user. The clock runs in real time at 1×.';
     el('note-simulated').textContent = 'This is not a replay: the count has no record of individual vehicles. Arrival times within each interval, '
