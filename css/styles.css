@@ -215,3 +215,10 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 @media (max-width:760px){.intersection-select{font-size:1.05rem;width:100%}}
 /* Dropdown carries the intersection name; keep h1 for search/screen readers */
 #title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Methodology on the map (main) page */
+.methodology{margin:2.2rem 0 1rem}
+.methodology-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem}
+.methodology h3{margin:.2rem 0 .35rem;font-size:1.02rem}
+.methodology p{margin:0;opacity:.88;line-height:1.55}
+@media (max-width:760px){.methodology-grid{grid-template-columns:1fr}}

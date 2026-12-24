@@ -12,7 +12,7 @@
   <meta property="og:description" content="Halifax junctions animated car by car from real turning-movement counts. Pick an intersection on the map and watch counted vehicles move through it.">
   <meta property="og:url" content="https://aarsonmars.github.io/halifax-intersection-explorer/">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/styles.css?v=20261224b">
+  <link rel="stylesheet" href="css/styles.css?v=20261224c">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -45,6 +45,28 @@
       </header>
       <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
       <div id="map-fallback" hidden></div>
+      <section class="methodology" aria-label="How this works">
+        <h2>How this works</h2>
+        <div class="methodology-grid">
+          <div>
+            <h3>The counts are real</h3>
+            <p>Each animation is built from a Halifax Regional Municipality turning-movement count: vehicles recorded by movement (right, through, left, U-turn) and people on crosswalks, in 15-minute totals. One animated car is one counted vehicle, and the count date is shown on every intersection page.</p>
+          </div>
+          <div>
+            <h3>The movement is modelled</h3>
+            <p>The count has no record of individual vehicles, so this is not a replay. Arrival times within each 15 minutes, lane choices, speeds, gaps and walking directions are simulated with car-following and gap-acceptance rules, and every vehicle is drawn as a car.</p>
+          </div>
+          <div>
+            <h3>Signal timing is illustrative</h3>
+            <p>HRM does not publish the timing plans with these counts. The phase plans here are designed so the counted volumes can clear, not measured from the street — so queues and delays in the animation are illustrative, not findings about the real intersections.</p>
+          </div>
+          <div>
+            <h3>Data and licence</h3>
+            <p>Source: HRM Traffic Studies open data, containing information licenced under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence—Halifax</a>. Counts are single-day snapshots. This project is not endorsed by Halifax Regional Municipality.</p>
+          </div>
+        </div>
+      </section>
+
     </section>
 
     <div id="intersection-view" hidden>
@@ -170,15 +192,15 @@
   </main>
 
   <!-- Classic scripts, in dependency order. No build step. -->
-  <script src="js/config.js?v=20261224b"></script>
-  <script src="js/data.js?v=20261224b"></script>
-  <script src="js/geometry.js?v=20261224b"></script>
-  <script src="js/sim.js?v=20261224b"></script>
-  <script src="js/render.js?v=20261224b"></script>
-  <script src="js/stats.js?v=20261224b"></script>
-  <script src="js/compare.js?v=20261224b"></script>
+  <script src="js/config.js?v=20261224c"></script>
+  <script src="js/data.js?v=20261224c"></script>
+  <script src="js/geometry.js?v=20261224c"></script>
+  <script src="js/sim.js?v=20261224c"></script>
+  <script src="js/render.js?v=20261224c"></script>
+  <script src="js/stats.js?v=20261224c"></script>
+  <script src="js/compare.js?v=20261224c"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/map.js?v=20261224b"></script>
-  <script src="js/main.js?v=20261224b"></script>
+  <script src="js/map.js?v=20261224c"></script>
+  <script src="js/main.js?v=20261224c"></script>
 </body>
 </html>
