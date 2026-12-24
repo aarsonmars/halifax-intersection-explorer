@@ -100,8 +100,31 @@
       </div>
 
       <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
+      <button type="button" id="compare-toggle" class="compare-toggle" aria-expanded="false">Compare AM / PM</button>
     </section>
 
+
+    
+    <section class="compare" id="compare" hidden aria-label="AM versus PM comparison">
+      <h2>AM vs PM</h2>
+      <p class="compare-summary" id="compare-summary"></p>
+      <div class="compare-grid">
+        <figure>
+          <figcaption id="compare-am-label">AM peak</figcaption>
+          <canvas id="compare-am" role="img" aria-label="Animation of the AM peak 15 minutes"></canvas>
+        </figure>
+        <figure>
+          <figcaption id="compare-pm-label">PM peak</figcaption>
+          <canvas id="compare-pm" role="img" aria-label="Animation of the PM peak 15 minutes"></canvas>
+        </figure>
+      </div>
+      <div class="compare-controls">
+        <button type="button" id="compare-play">Pause comparison</button>
+        <button type="button" id="compare-restart">Restart both</button>
+        <span class="compare-note">Both run the peak 15 minutes at 2×, started together. Same illustrative signal timing.</span>
+      </div>
+      <div class="compare-bars" id="compare-bars"></div>
+    </section>
 
     <section class="stats" aria-label="Count statistics">
       <h2>The numbers behind the animation</h2>
@@ -153,6 +176,7 @@
   <script src="js/sim.js"></script>
   <script src="js/render.js"></script>
   <script src="js/stats.js"></script>
+  <script src="js/compare.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/map.js"></script>
   <script src="js/main.js"></script>

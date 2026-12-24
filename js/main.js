@@ -200,6 +200,7 @@ function initExplorer() {
 
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
+  if (!showMap && typeof ComparePanel !== 'undefined') ComparePanel.init(place);
   if (showMap && typeof MapPicker !== 'undefined') MapPicker.init();
   if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
