@@ -186,6 +186,14 @@ const Geometry = (function () {
     return Math.max(sectionHalf(road.directions[L.entering], c), exitHalf(road.directions[L.leaving], c));
   }
   const legHalfNear = (layout, leg) => halfWidth(layout, leg, 0);
+  // Pavement width on ONE side of a leg: side +1 = approach side,
+  // -1 = receiving side. Asymmetric approaches (Almon: SB LT+R in,
+  // one NB lane out) must not mirror the wider side onto the other.
+  function sideHalf(layout, leg, side, c) {
+    const L = LEGS[leg], road = layout.roads[L.road];
+    return side > 0 ? sectionHalf(road.directions[L.entering], c)
+                    : exitHalf(road.directions[L.leaving], c);
+  }
 
   // --- Path builder -----------------------------------------------------------
   // Entry lane -> (straight | constant-radius arc) -> exit lane, then resampled
@@ -483,5 +491,5 @@ const Geometry = (function () {
 
   const sampleIndex = s => Math.max(0, Math.round(s / DS));
 
-  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, flare, sampleIndex };
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, sideHalf, flare, sampleIndex };
 })();

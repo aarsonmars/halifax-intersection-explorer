@@ -42,19 +42,24 @@ const Renderer = (function () {
     function outline(c, grow) {
       const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 140;
       const rc = cfg.road.curbRadius, r = Math.max(0.1, rc - grow);
-      const vx = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow, hy = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow;
+      // Approach side of a leg: east on S, west on N, south on W, north on E.
+      const vSide = (leg, sx) => (sx > 0) === (leg === 'S') ? 1 : -1;
+      const hSide = (leg, sy) => (sy > 0) === (leg === 'W') ? 1 : -1;
+      const vx = (leg, sx, d) => G.sideHalf(sim.layout, leg, vSide(leg, sx), d) + grow;
+      const hy = (leg, sy, d) => G.sideHalf(sim.layout, leg, hSide(leg, sy), d) + grow;
       const steps = [];
       for (let d = far; d > 0; d -= 1) steps.push(d);
       // Trace one quadrant from the vertical leg round to the horizontal leg.
       const quadrant = (sx, sy, inward) => {
         const vLeg = sy < 0 ? 'N' : 'S', hLeg = sx > 0 ? 'E' : 'W';
-        const cx = G.legHalfNear(sim.layout, vLeg) + rc, cy = G.legHalfNear(sim.layout, hLeg) + rc, pts = [];
-        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, d), sy * d]));
+        const cx = G.sideHalf(sim.layout, vLeg, vSide(vLeg, sx), 0) + rc;
+        const cy = G.sideHalf(sim.layout, hLeg, hSide(hLeg, sy), 0) + rc, pts = [];
+        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, sx, d), sy * d]));
         for (let i = 0; i <= 14; i++) {
           const a = i / 14 * Math.PI / 2;
           pts.push([sx * (cx - r * Math.cos(a)), sy * (cy - r * Math.sin(a))]);
         }
-        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, d)]));
+        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, sy, d)]));
         return inward ? pts : pts.reverse();
       };
       const all = [].concat(quadrant(1, -1, true), quadrant(1, 1, false), quadrant(-1, 1, true), quadrant(-1, -1, false));
@@ -111,7 +116,7 @@ const Renderer = (function () {
 
       // Edge lines
       c.lineWidth = 0.12; c.strokeStyle = C.markingSoft; c.setLineDash([]);
-      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(sim.layout, leg, d) - 0.35), roadAll.stop, far);
+      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.sideHalf(sim.layout, leg, side, d) - 0.35), roadAll.stop, far);
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
