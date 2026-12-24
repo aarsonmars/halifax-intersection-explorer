@@ -72,9 +72,6 @@ const MapPicker = (function () {
         iconAnchor: [17, 17]
       });
       const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, title: place.name });
-      marker.bindTooltip(esc(place.name), {
-        permanent: false, direction: 'top', offset: [0, -20], className: 'picker-label'
-      });
       marker.bindPopup(
         '<div class="picker-popup"><strong>' + esc(place.name) + '</strong>'
         + '<span>Counted ' + esc(place.countDate) + '</span>'
@@ -83,6 +80,7 @@ const MapPicker = (function () {
         { closeButton: true, offset: [0, -14] }
       );
       marker.on('mouseover', () => marker.openPopup());
+      marker.on('mouseout', () => marker.closePopup());
       marker.on('click', () => { location.href = hrefFor(place); });
       marker.addTo(map);
       bounds.push([place.lat, place.lng]);
