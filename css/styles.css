@@ -206,3 +206,12 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .compare-bar.am{background:#4da3ff}
 .compare-bar.pm{background:#ffb84d}
 @media (max-width:760px){.compare-grid{grid-template-columns:1fr}.compare-bar-row{grid-template-columns:7.5rem 1fr 4.6rem;font-size:.85rem}.compare-bar-row .compare-bar-track:nth-of-type(2),.compare-bar-row .compare-bar-value:last-child{display:none}}
+
+/* Intersection dropdown, styled like a title above the animation */
+.switcher{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.intersection-select{font:inherit;font-size:1.35rem;font-weight:700;color:inherit;background:rgba(127,140,160,.12);border:1px solid var(--line,#3a4356);border-radius:999px;padding:.55rem 2.6rem .55rem 1.2rem;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%232dd4bf' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1.1rem center}
+.intersection-select:hover{border-color:#2dd4bf}
+.intersection-select option{color:#0b0f16;font-size:1rem;font-weight:600}
+@media (max-width:760px){.intersection-select{font-size:1.05rem;width:100%}}
+/* Dropdown carries the intersection name; keep h1 for search/screen readers */
+#title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

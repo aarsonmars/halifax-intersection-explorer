@@ -190,13 +190,20 @@ function initExplorer() {
     back.className = 'back-to-map';
     nav.appendChild(back);
   }
-  if (nav) INTERSECTIONS.forEach(p => {
-    const a = document.createElement('a');
-    a.href = '?intersection=' + p.id;
-    a.textContent = p.name;
-    if (p.id === place.id) a.setAttribute('aria-current', 'page');
-    nav.appendChild(a);
-  });
+  if (nav) {
+    const select = document.createElement('select');
+    select.className = 'intersection-select';
+    select.setAttribute('aria-label', 'Choose intersection');
+    INTERSECTIONS.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p.id;
+      option.textContent = p.name;
+      option.selected = p.id === place.id;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', () => { location.search = '?intersection=' + select.value; });
+    nav.appendChild(select);
+  }
 
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
