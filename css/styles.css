@@ -231,3 +231,6 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .legend-big,.legend-small{display:inline-block;border-radius:50%;background:#2dd4bf;vertical-align:middle}
 .legend-big{width:14px;height:14px;box-shadow:0 0 0 4px rgba(45,212,191,.25)}
 .legend-small{width:7px;height:7px;opacity:.7}
+
+.tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.85rem;cursor:pointer}
+.tmc-cluster:hover{background:rgba(45,212,191,.4)}

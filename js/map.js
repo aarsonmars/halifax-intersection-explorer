@@ -89,8 +89,9 @@ const MapPicker = (function () {
     loadAllCounts(map);
   }
 
-  // All 2,576 HRM turning-movement counts as small dots; the three
-  // animated intersections stay big on top. Click a dot for its count file.
+  // All 2,576 HRM turning-movement counts, clustered into numbered
+  // bubbles that split apart as you zoom in. The three animated
+  // intersections stay big on top. Click a dot for its count file.
   function loadAllCounts(map) {
     const bases = ['data/processed/hrm-index/tmc-index.json',
                    '../data/processed/hrm-index/tmc-index.json'];
@@ -100,25 +101,54 @@ const MapPicker = (function () {
       const layer = L.layerGroup().addTo(map);
       const renderer = L.canvas({ padding: 0.5 });
       const countEl = document.getElementById('tmc-count');
-      function draw(list) {
-        layer.clearLayers();
-        for (const c of list) {
-          L.circleMarker([c.lat, c.lng], {
-            renderer, radius: 3, weight: 1, color: '#7fd8cf',
-            fillColor: '#2dd4bf', fillOpacity: 0.55, opacity: 0.8
-          }).bindPopup(
-            '<div class="picker-popup"><strong>' + esc(c.n) + '</strong>'
-            + '<span>Turning-movement count' + (c.d ? ' · ' + esc(c.d) : '') + '</span>'
-            + (c.u ? '<a class="picker-open" href="' + esc(c.u) + '" target="_blank" rel="noopener">Open count file</a>' : '')
-            + '</div>', { offset: [0, -4] }).addTo(layer);
-        }
-        if (countEl) countEl.textContent = list.length.toLocaleString('en-CA') + ' counts shown';
+      let current = all;
+      function dot(c) {
+        L.circleMarker([c.lat, c.lng], {
+          renderer, radius: 4, weight: 1, color: '#7fd8cf',
+          fillColor: '#2dd4bf', fillOpacity: 0.6, opacity: 0.85
+        }).bindPopup(
+          '<div class="picker-popup"><strong>' + esc(c.n) + '</strong>'
+          + '<span>Turning-movement count' + (c.d ? ' \u00b7 ' + esc(c.d) : '') + '</span>'
+          + (c.u ? '<a class="picker-open" href="' + esc(c.u) + '" target="_blank" rel="noopener">Open count file</a>' : '')
+          + '</div>', { offset: [0, -4] }).addTo(layer);
       }
-      draw(all);
+      function draw() {
+        layer.clearLayers();
+        const zoom = map.getZoom();
+        if (zoom >= 15 || current.length <= 60) { current.forEach(dot); }
+        else {
+          const cell = 360 / Math.pow(2, zoom) * 2.2; // grid cell in degrees
+          const groups = new Map();
+          for (const c of current) {
+            const key = Math.floor(c.lat / cell) + ':' + Math.floor(c.lng / cell);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(c);
+          }
+          for (const g of groups.values()) {
+            if (g.length === 1) { dot(g[0]); continue; }
+            const lat = g.reduce((a, c) => a + c.lat, 0) / g.length;
+            const lng = g.reduce((a, c) => a + c.lng, 0) / g.length;
+            const size = g.length > 200 ? 52 : g.length > 50 ? 44 : 36;
+            L.marker([lat, lng], {
+              icon: L.divIcon({
+                className: 'tmc-cluster-wrap',
+                html: '<span class="tmc-cluster" style="width:' + size + 'px;height:' + size + 'px">'
+                      + g.length.toLocaleString('en-CA') + '</span>',
+                iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+              }),
+              keyboard: true, title: g.length + ' counts — click to zoom in'
+            }).on('click', () => map.setView([lat, lng], Math.min(zoom + 2, 16))).addTo(layer);
+          }
+        }
+        if (countEl) countEl.textContent = current.length.toLocaleString('en-CA') + ' counts shown';
+      }
+      draw();
+      map.on('zoomend', draw);
       const input = document.getElementById('tmc-search');
       if (input) input.addEventListener('input', () => {
         const q = input.value.trim().toLowerCase();
-        draw(q ? all.filter(c => c.n.toLowerCase().includes(q) || String(c.y).includes(q)) : all);
+        current = q ? all.filter(c => c.n.toLowerCase().includes(q) || String(c.y).includes(q)) : all;
+        draw();
       });
     }).catch(() => {});
   }
