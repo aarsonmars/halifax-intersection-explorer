@@ -117,7 +117,7 @@ const MapPicker = (function () {
         const zoom = map.getZoom();
         if (zoom >= 15 || current.length <= 60) { current.forEach(dot); }
         else {
-          const cell = 360 / Math.pow(2, zoom) * 2.2; // grid cell in degrees
+          const cell = 360 / Math.pow(2, zoom) * 0.9; // grid cell in degrees
           const groups = new Map();
           for (const c of current) {
             const key = Math.floor(c.lat / cell) + ':' + Math.floor(c.lng / cell);
