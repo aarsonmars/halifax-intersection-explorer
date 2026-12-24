@@ -234,3 +234,5 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 
 .tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.72rem;cursor:pointer}
 .tmc-cluster:hover{background:rgba(45,212,191,.4)}
+
+@media (max-width:640px){#tmc-search{min-width:0}.map-legend{font-size:.82rem;line-height:1.5}}
