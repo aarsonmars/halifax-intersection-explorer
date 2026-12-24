@@ -222,3 +222,12 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .methodology h3{margin:.2rem 0 .35rem;font-size:1.02rem}
 .methodology p{margin:0;opacity:.88;line-height:1.55}
 @media (max-width:760px){.methodology-grid{grid-template-columns:1fr}}
+
+/* All-counts search + legend */
+.map-tools{display:flex;gap:.8rem;align-items:center;margin:.6rem 0 .3rem;flex-wrap:wrap}
+#tmc-search{flex:1;min-width:240px;padding:.55rem .9rem;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:inherit;font:inherit}
+.tmc-count{opacity:.75;font-size:.9rem}
+.map-legend{opacity:.85;font-size:.9rem;margin:.2rem 0 .6rem}
+.legend-big,.legend-small{display:inline-block;border-radius:50%;background:#2dd4bf;vertical-align:middle}
+.legend-big{width:14px;height:14px;box-shadow:0 0 0 4px rgba(45,212,191,.25)}
+.legend-small{width:7px;height:7px;opacity:.7}

@@ -86,6 +86,41 @@ const MapPicker = (function () {
       bounds.push([place.lat, place.lng]);
     }
     map.setView([44.648, -63.605], 12); // framed so the Halifax Peninsula is visible
+    loadAllCounts(map);
+  }
+
+  // All 2,576 HRM turning-movement counts as small dots; the three
+  // animated intersections stay big on top. Click a dot for its count file.
+  function loadAllCounts(map) {
+    const bases = ['data/processed/hrm-index/tmc-index.json',
+                   '../data/processed/hrm-index/tmc-index.json'];
+    const tryFetch = i => i >= bases.length ? Promise.reject()
+      : fetch(bases[i]).then(r => r.ok ? r.json() : tryFetch(i + 1)).catch(() => tryFetch(i + 1));
+    tryFetch(0).then(all => {
+      const layer = L.layerGroup().addTo(map);
+      const renderer = L.canvas({ padding: 0.5 });
+      const countEl = document.getElementById('tmc-count');
+      function draw(list) {
+        layer.clearLayers();
+        for (const c of list) {
+          L.circleMarker([c.lat, c.lng], {
+            renderer, radius: 3, weight: 1, color: '#7fd8cf',
+            fillColor: '#2dd4bf', fillOpacity: 0.55, opacity: 0.8
+          }).bindPopup(
+            '<div class="picker-popup"><strong>' + esc(c.n) + '</strong>'
+            + '<span>Turning-movement count' + (c.d ? ' · ' + esc(c.d) : '') + '</span>'
+            + (c.u ? '<a class="picker-open" href="' + esc(c.u) + '" target="_blank" rel="noopener">Open count file</a>' : '')
+            + '</div>', { offset: [0, -4] }).addTo(layer);
+        }
+        if (countEl) countEl.textContent = list.length.toLocaleString('en-CA') + ' counts shown';
+      }
+      draw(all);
+      const input = document.getElementById('tmc-search');
+      if (input) input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        draw(q ? all.filter(c => c.n.toLowerCase().includes(q) || String(c.y).includes(q)) : all);
+      });
+    }).catch(() => {});
   }
 
   return { init };
