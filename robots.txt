@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aarsonmars.github.io/halifax-intersection-explorer/sitemap.xml
