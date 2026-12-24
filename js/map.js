@@ -128,7 +128,7 @@ const MapPicker = (function () {
             if (g.length === 1) { dot(g[0]); continue; }
             const lat = g.reduce((a, c) => a + c.lat, 0) / g.length;
             const lng = g.reduce((a, c) => a + c.lng, 0) / g.length;
-            const size = g.length > 200 ? 52 : g.length > 50 ? 44 : 36;
+            const size = g.length > 200 ? 38 : g.length > 50 ? 32 : 26;
             L.marker([lat, lng], {
               icon: L.divIcon({
                 className: 'tmc-cluster-wrap',

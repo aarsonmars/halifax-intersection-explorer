@@ -141,7 +141,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .stats-table caption{text-align:left;font-weight:600;padding-bottom:.5rem;opacity:.9}
 .stats-table th,.stats-table td{padding:.45rem .6rem;border-bottom:1px solid rgba(148,184,220,.18);text-align:right}
 .stats-table th:first-child{text-align:left;font-weight:600}
-.stats-table thead th{opacity:.75;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.stats-table thead th{opacity:.75;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
 .stats-table .total{font-weight:700}
 .stats-table tr.grand th,.stats-table tr.grand td{border-top:2px solid rgba(148,184,220,.45);font-weight:700}
 .stats-note{opacity:.75;font-size:.9rem;max-width:75ch}
@@ -205,7 +205,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .compare-bar{display:block;height:100%;border-radius:6px}
 .compare-bar.am{background:#4da3ff}
 .compare-bar.pm{background:#ffb84d}
-@media (max-width:760px){.compare-grid{grid-template-columns:1fr}.compare-bar-row{grid-template-columns:7.5rem 1fr 4.6rem;font-size:.85rem}.compare-bar-row .compare-bar-track:nth-of-type(2),.compare-bar-row .compare-bar-value:last-child{display:none}}
+@media (max-width:760px){.compare-grid{grid-template-columns:1fr}.compare-bar-row{grid-template-columns:7.5rem 1fr 4.6rem;font-size:.72rem}.compare-bar-row .compare-bar-track:nth-of-type(2),.compare-bar-row .compare-bar-value:last-child{display:none}}
 
 /* Intersection dropdown, styled like a title above the animation */
 .switcher{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
@@ -232,5 +232,5 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .legend-big{width:14px;height:14px;box-shadow:0 0 0 4px rgba(45,212,191,.25)}
 .legend-small{width:7px;height:7px;opacity:.7}
 
-.tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.85rem;cursor:pointer}
+.tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.72rem;cursor:pointer}
 .tmc-cluster:hover{background:rgba(45,212,191,.4)}
