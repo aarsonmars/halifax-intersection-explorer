@@ -73,7 +73,7 @@ const MapPicker = (function () {
       });
       const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, title: place.name });
       marker.bindTooltip(esc(place.name), {
-        permanent: true, direction: 'top', offset: [0, -20], className: 'picker-label'
+        permanent: false, direction: 'top', offset: [0, -20], className: 'picker-label'
       });
       marker.bindPopup(
         '<div class="picker-popup"><strong>' + esc(place.name) + '</strong>'
