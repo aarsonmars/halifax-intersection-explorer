@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://aarsonmars.github.io/halifax-intersection-explorer/</loc>
+    <loc>https://sagarbhandari.name.np/halifax-intersection-explorer/</loc>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://aarsonmars.github.io/halifax-intersection-explorer/?intersection=main-dunbrack</loc>
+    <loc>https://sagarbhandari.name.np/halifax-intersection-explorer/?intersection=main-dunbrack</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://aarsonmars.github.io/halifax-intersection-explorer/?intersection=bayers-connaught</loc>
+    <loc>https://sagarbhandari.name.np/halifax-intersection-explorer/?intersection=bayers-connaught</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://aarsonmars.github.io/halifax-intersection-explorer/?intersection=windsor-almon</loc>
+    <loc>https://sagarbhandari.name.np/halifax-intersection-explorer/?intersection=windsor-almon</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
