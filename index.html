@@ -14,7 +14,7 @@
   <meta property="og:description" content="Halifax junctions animated car by car from real turning-movement counts. Pick an intersection on the map and watch counted vehicles move through it.">
   <meta property="og:url" content="https://sagarbhandari.name.np/halifax-intersection-explorer/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/styles.css?v=20261224o">
+  <link rel="stylesheet" href="css/styles.css?v=20261228a">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <meta property="og:site_name" content="Sagar Bhandari">
   <script type="application/ld+json">
@@ -54,7 +54,10 @@
         <span id="tmc-count" class="tmc-count"></span>
       </div>
       <p class="map-legend"><span class="legend-big"></span> Animated intersection — click to watch &nbsp; <span class="legend-small"></span> Count locations — zoom in or click a numbered bubble to split it, then click a dot for its count file</p>
-      <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
+      <div class="picker-map-wrap">
+        <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
+        <p id="map-hint" class="map-hint" aria-hidden="true">2,576 count locations — click a bubble or zoom in to see individual intersections</p>
+      </div>
       <div id="map-fallback" hidden></div>
       <section class="methodology" aria-label="How this works">
         <h2>How this works</h2>
@@ -210,7 +213,7 @@
   <script src="js/stats.js?v=20261224o"></script>
   <script src="js/compare.js?v=20261224o"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/map.js?v=20261224o"></script>
+  <script src="js/map.js?v=20261228a"></script>
   <script src="js/main.js?v=20261224o"></script>
 </body>
 </html>

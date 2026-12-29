@@ -236,4 +236,11 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.72rem;cursor:pointer}
 .tmc-cluster:hover{background:rgba(45,212,191,.4)}
 
-@media (max-width:640px){#tmc-search{min-width:0}.map-legend{font-size:.82rem;line-height:1.5}}
+/* On-map hint: points out the individual count locations under the bubbles.
+   Fades away after the first zoom or bubble click (js/map.js). */
+.picker-map-wrap{position:relative}
+.map-hint{position:absolute;top:58%;left:50%;transform:translate(-50%,-50%);z-index:1000;width:max-content;max-width:min(560px,calc(100% - 110px));margin:0;padding:8px 14px;border:1px solid rgba(45,212,191,.45);border-radius:999px;background:rgba(11,28,44,.74);color:var(--ink);font-size:.88rem;line-height:1.35;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none;transition:opacity .45s ease,visibility .45s ease}
+.map-hint.is-hidden{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.map-hint{transition:none}}
+
+@media (max-width:640px){#tmc-search{min-width:0}.map-legend{font-size:.82rem;line-height:1.5}.map-hint{max-width:calc(100% - 92px);padding:7px 11px;font-size:.8rem}}

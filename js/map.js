@@ -86,13 +86,19 @@ const MapPicker = (function () {
       bounds.push([place.lat, place.lng]);
     }
     map.setView([44.648, -63.605], 12); // framed so the Halifax Peninsula is visible
-    loadAllCounts(map);
+    // The on-map hint explains the bubbles hold individual count
+    // locations; once the visitor zooms (or clicks a bubble, which
+    // zooms), they have found them, so fade it out for good.
+    const hint = document.getElementById('map-hint');
+    const dismissHint = () => { if (hint) hint.classList.add('is-hidden'); };
+    map.once('zoomstart', dismissHint);
+    loadAllCounts(map, dismissHint);
   }
 
   // All 2,576 HRM turning-movement counts, clustered into numbered
   // bubbles that split apart as you zoom in. The three animated
   // intersections stay big on top. Click a dot for its count file.
-  function loadAllCounts(map) {
+  function loadAllCounts(map, dismissHint) {
     const bases = ['data/processed/hrm-index/tmc-index.json',
                    '../data/processed/hrm-index/tmc-index.json'];
     const tryFetch = i => i >= bases.length ? Promise.reject()
@@ -137,7 +143,7 @@ const MapPicker = (function () {
                 iconSize: [size, size], iconAnchor: [size / 2, size / 2]
               }),
               keyboard: true, title: g.length + ' counts — click to zoom in'
-            }).on('click', () => map.setView([lat, lng], Math.min(zoom + 2, 16))).addTo(layer);
+            }).on('click', () => { dismissHint(); map.setView([lat, lng], Math.min(zoom + 2, 16)); }).addTo(layer);
           }
         }
         if (countEl) countEl.textContent = current.length.toLocaleString('en-CA') + ' counts shown';
