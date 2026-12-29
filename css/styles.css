@@ -244,3 +244,119 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 @media (prefers-reduced-motion:reduce){.map-hint{transition:none}}
 
 @media (max-width:640px){#tmc-search{min-width:0}.map-legend{font-size:.82rem;line-height:1.5}.map-hint{max-width:calc(100% - 92px);padding:7px 11px;font-size:.8rem}}
+
+/* Explorer workspace */
+.links,.actions,.map-key,#insights {display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px}
+.links a,#insights a,.map-card b {color:var(--through);font-weight:650;text-decoration:none}
+.links a:hover,#insights a:hover {text-decoration:underline}
+#map-view .masthead {align-items:center;margin:10px 0 26px;flex-wrap:wrap;gap:16px}
+#map-view h1 {white-space:normal;font-size:clamp(30px,4vw,44px);letter-spacing:-.04em}
+.eyebrow {color:var(--through);margin-bottom:8px}
+.explore {display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px}
+#featured summary {cursor:pointer;font-size:18px;font-weight:650;padding:10px 0}
+#animated-total {float:right;color:var(--through);background:#153d49;border-radius:20px;padding:2px 11px;font-size:14px}
+#cards {display:grid;gap:12px;margin-top:10px}
+.map-card {padding:18px;gap:5px;border-radius:14px}
+.map-card strong {font-size:18px;line-height:1.25}
+.map-card b {margin-top:9px;font-size:14px}
+.map-card:is(:hover,:focus-visible) {background:#14374a;border-color:var(--through)}
+.highlight .picker-marker-dot,.legend-big,.picker-marker-dot {background:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.highlight .picker-marker-dot {transform:scale(1.6)}
+.picker-marker::before,.picker-marker::after {border-color:var(--amber)}
+.map-tools {position:relative;flex-wrap:nowrap;margin:0;gap:8px}
+#tmc-search,.map-tools select,.map-tools button,.actions button {font:inherit;color:inherit;background:var(--panel);border:1px solid #375671;border-radius:10px;padding:10px 12px;min-width:0}
+.map-tools button,.actions button,select,summary {cursor:pointer}
+.map-key {justify-content:space-between;margin:12px 2px;color:var(--ink-soft)}
+.legend-big {width:9px;height:9px;margin-right:5px}
+input {accent-color:var(--through)}
+#matches {position:absolute;top:100%;left:0;right:0;z-index:3;max-height:320px;overflow:auto;background:var(--panel);border:1px solid #375671;border-radius:10px;padding:6px;box-shadow:0 16px 30px #03122188}
+#matches :is(button,a) {display:block;text-align:left;width:100%;border:0;color:inherit;text-decoration:none;padding:10px}
+#matches :is(button,a):hover,.actions button:hover,#reset-map:hover {background:#205069}
+#map-status {font-size:13px;color:var(--ink-soft);margin:8px 0}
+#picker-map[hidden] {display:none}
+#picker-map {height:clamp(430px,56vh,620px)}
+.methodology {border-top:1px solid var(--panel-line);padding-top:24px}
+.actions {margin-bottom:12px;color:var(--ink-soft)}
+#share,#insights a {margin-left:auto}
+#bars {display:flex;gap:2px;margin-top:6px}
+#bars button {height:34px;flex:1;padding:0;border:0;border-radius:2px;cursor:pointer;background:linear-gradient(to top,#598299 var(--volume),transparent 0)}
+#bars button.period-start {margin-left:4px}
+#bars button:hover,#bars button[aria-pressed=true] {background:linear-gradient(to top,var(--through) var(--volume),#214459 0)}
+#bars button[aria-pressed=true] {outline:1px solid var(--through)}
+#insights {margin-top:16px;padding:14px;background:var(--panel);border-radius:10px;font-variant-numeric:tabular-nums}
+.stats-grid {overflow:auto}
+.intersection-select {max-width:100%}
+@media(min-width:1000px){.controls {grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center}}
+@media(max-width:850px){
+  .explore {grid-template-columns:minmax(0,1fr)}
+  #cards {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+  .map-card {padding:12px}
+  .actions {gap:10px}
+  #intersection-view .masthead {flex-wrap:wrap}
+  #intersection-view .switcher {margin-top:12px}
+}
+@media(max-width:540px){
+  .page {padding:18px 14px}
+  .map-tools {display:grid;grid-template-columns:1fr auto}
+  #tmc-search {grid-column:1/-1;width:100%}
+  .map-key,.actions {font-size:13px;gap:8px}
+  #picker-map {height:52vh;min-height:320px}
+  .controls {grid-template-columns:1fr;justify-items:start}
+  .timeline {width:100%}
+  .speeds {grid-row:2;justify-self:end}
+  #play {grid-row:2;grid-column:1;min-width:92px;padding:0 8px}
+  .speeds {grid-column:1}
+  .actions button {padding:8px}
+  #share {margin-left:0}
+  .stats-grid {display:block}
+  .stats-table {font-size:13px}
+}
+
+@media(max-width:700px){
+  #intersection-view:not([hidden]) {display:flex;flex-direction:column;gap:12px;min-width:0}
+  .notes {order:initial}
+  .stats,.stats-grid {min-width:0}
+  .stage {display:contents}
+  .stage .legend {order:1}
+  #insights,.compare,.stats,.notes {order:2}
+  .stage .legend {padding:10px}
+  .stage .legend ul {display:flex;flex-wrap:wrap;gap:8px}
+  .stage .phase {padding:10px}
+}
+
+
+/* Reserve space for both toolbars and fit the scene into the remaining viewport. */
+html:has(#intersection-view:fullscreen) {overflow:hidden}
+#intersection-view:fullscreen {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:8px;
+  padding:10px;
+  background:var(--bg);
+  overflow:clip;
+  overscroll-behavior:none;
+}
+#intersection-view:fullscreen :is(.masthead,.switcher,.stats,.notes,#insights,.compare,.compare-toggle) {display:none}
+#intersection-view:fullscreen .actions {margin:0}
+#intersection-view:fullscreen .stage {display:block;min-height:0;overflow:hidden}
+#intersection-view:fullscreen #scene {width:100%;height:100%;object-fit:contain}
+#intersection-view:fullscreen .controls {
+  position:static;
+  margin:0;
+  padding:0;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+}
+@media(max-width:1080px), (max-height:600px) {
+  #intersection-view:fullscreen .panel {display:none}
+}
+@media(max-width:700px) {
+  #intersection-view:fullscreen .controls {grid-template-columns:1fr auto}
+  #intersection-view:fullscreen .speeds {grid-column:2}
+  #intersection-view:fullscreen #play {justify-self:start}
+}
+@media(max-height:500px) {
+  #intersection-view:fullscreen :is(#bars,.periods,#queue) {display:none}
+  #intersection-view:fullscreen {padding:4px;gap:4px}
+}

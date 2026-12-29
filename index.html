@@ -14,7 +14,7 @@
   <meta property="og:description" content="Halifax junctions animated car by car from real turning-movement counts. Pick an intersection on the map and watch counted vehicles move through it.">
   <meta property="og:url" content="https://sagarbhandari.name.np/halifax-intersection-explorer/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/styles.css?v=20261228a">
+  <link rel="stylesheet" href="css/styles.css?v=20261229c">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <meta property="og:site_name" content="Sagar Bhandari">
   <script type="application/ld+json">
@@ -45,21 +45,30 @@
     <section id="map-view" aria-label="Pick an intersection">
       <header class="masthead">
         <div class="masthead-title">
+          <p class="eyebrow">Halifax Regional Municipality · Traffic studies</p>
           <h1>Halifax Intersection Explorer</h1>
-          <p class="lede">Halifax junctions, animated car by car from real turning-movement counts. Select a highlighted intersection to view it.</p>
+          <p class="lede">Watch traffic move through a junction or find a street’s original count file.</p>
         </div>
+        <nav class="links"><a href="#method">How it works</a><a href="#source">Data source</a><a href="https://github.com/aarsonmars/halifax-intersection-explorer">GitHub ↗</a></nav>
       </header>
-      <div class="map-tools">
-        <input id="tmc-search" type="search" placeholder="Search 2,576 counts by street or year…" aria-label="Search turning-movement counts">
-        <span id="tmc-count" class="tmc-count"></span>
+      <div class="explore">
+        <details open id="featured">
+          <summary>Animated intersections <span id="animated-total"></span></summary>
+          <div id="cards"></div>
+        </details>
+        <section class="atlas" aria-label="Traffic count archive">
+          <div class="map-tools">
+            <input id="tmc-search" type="search" placeholder="Search streets or year" aria-label="Search streets or year" aria-controls="matches">
+            <select id="year" aria-label="Count year"><option value="">All years</option></select>
+            <button id="reset-map">Reset</button>
+            <div id="matches" hidden></div>
+          </div>
+          <div class="map-key"><label><input type="checkbox" id="archive" checked> <span id="tmc-count" aria-live="polite">Traffic counts</span></label><span><i class="legend-big"></i> Animated</span></div>
+          <div id="picker-map" aria-label="Map of Halifax intersections"></div>
+          <p id="map-status">Select a numbered circle to zoom in, then a dot to open a count.</p>
+        </section>
       </div>
-      <p class="map-legend"><span class="legend-big"></span> Animated intersection — click to watch &nbsp; <span class="legend-small"></span> Count locations — zoom in or click a numbered bubble to split it, then click a dot for its count file</p>
-      <div class="picker-map-wrap">
-        <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
-        <p id="map-hint" class="map-hint" aria-hidden="true">2,576 count locations — click a bubble or zoom in to see individual intersections</p>
-      </div>
-      <div id="map-fallback" hidden></div>
-      <section class="methodology" aria-label="How this works">
+      <section id="method" class="methodology" aria-label="How this works">
         <h2>How this works</h2>
         <div class="methodology-grid">
           <div>
@@ -99,6 +108,13 @@
 
     <nav class="switcher" id="switcher" aria-label="Choose intersection"></nav>
 
+    <div class="actions">
+      <label><input type="checkbox" id="cars" checked> Vehicles</label>
+      <label><input type="checkbox" id="people" checked> Pedestrians</label>
+      <span id="queue" title="Simulated vehicles moving below 0.5 m/s before the stop line"></span>
+      <button id="share" aria-live="polite">Copy link</button>
+      <button id="expand">Fullscreen</button>
+    </div>
     <section class="stage" aria-label="Animated intersection">
       <canvas id="scene" role="img" aria-label="Top-down animation of traffic at the intersection"></canvas>
 
@@ -131,6 +147,7 @@
 
       <div class="timeline">
         <div class="periods" id="periods" role="group" aria-label="Count period"></div>
+        <div id="bars" aria-label="Vehicles per 15 minutes" role="group"></div>
         <input type="range" id="interval" min="0" max="23" step="1" value="16" aria-label="15-minute interval">
       </div>
 
@@ -139,7 +156,7 @@
     </section>
 
 
-    
+    <div id="insights"></div>
     <section class="compare" id="compare" hidden aria-label="AM versus PM comparison">
       <h2>AM vs PM</h2>
       <p class="compare-summary" id="compare-summary"></p>
@@ -197,7 +214,7 @@
 
     </div>
 
-    <footer class="attribution">
+    <footer id="source" class="attribution">
       <p>Data source: HRM Traffic Studies turning-movement counts, Halifax Regional Municipality.</p>
       <p>Contains information licenced under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence—Halifax</a>.</p>
       <p>Counts are single-day snapshots; the animation and signal timing are illustrative. This project is not endorsed by Halifax Regional Municipality.</p>
@@ -205,15 +222,15 @@
   </main>
 
   <!-- Classic scripts, in dependency order. No build step. -->
-  <script src="js/config.js?v=20261224o"></script>
-  <script src="js/data.js?v=20261224o"></script>
-  <script src="js/geometry.js?v=20261224o"></script>
-  <script src="js/sim.js?v=20261224o"></script>
-  <script src="js/render.js?v=20261224o"></script>
-  <script src="js/stats.js?v=20261224o"></script>
-  <script src="js/compare.js?v=20261224o"></script>
+  <script src="js/config.js?v=20261229b"></script>
+  <script src="js/data.js?v=20261229b"></script>
+  <script src="js/geometry.js?v=20261229b"></script>
+  <script src="js/sim.js?v=20261229b"></script>
+  <script src="js/render.js?v=20261229b"></script>
+  <script src="js/stats.js?v=20261229b"></script>
+  <script src="js/compare.js?v=20261229b"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/map.js?v=20261228a"></script>
-  <script src="js/main.js?v=20261224o"></script>
+  <script src="js/map.js?v=20261229b"></script>
+  <script src="js/main.js?v=20261229b"></script>
 </body>
 </html>

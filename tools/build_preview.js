@@ -34,7 +34,7 @@ for (const id of registry.intersections) {
 const snapshot = '<script>\nwindow.__INTERSECTION_DATA__ = '
   + JSON.stringify({ registry, files }).replace(/</g, '\\u003c') + ';\n</script>';
 
-let html = read('index.html');
+let html = read('index.html').replace(/((?:href|src)="(?:js|css)\/[^"?]+)\?v=[^"]+"/g, '$1"');
 // Inline local files only; CDN links (Leaflet for the map) stay as links,
 // so preview.html needs internet for the map, like index.html.
 html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)">/g, (_, f) => '<style>\n' + read(f) + '</style>');

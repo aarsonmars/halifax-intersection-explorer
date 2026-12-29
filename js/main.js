@@ -32,6 +32,11 @@ function initExplorer() {
   el('map-view').hidden = !showMap;
   el('intersection-view').hidden = showMap;
   if (!showMap) document.title = place.name + ' | Halifax Intersection Explorer';
+  if (showMap) {
+    MapPicker.init();
+    window.explorer = { view: 'map' };
+    return;
+  }
   const intervals = place.intervals, lastInterval = intervals.length - 1;
   const clampInterval = i => Math.max(0, Math.min(lastInterval, Math.round(Number(i)) || 0));
   const firstOf = period => Math.max(0, intervals.findIndex(i => i.period === period));
@@ -96,6 +101,7 @@ function initExplorer() {
     const i = sim.intervalIndex, info = sim.signalInfo();
     if (i !== shownInterval) {
       shownInterval = i;
+      [...el('bars').children].forEach((b,k) => b.setAttribute('aria-pressed', k === i));
       setText(el('period-label'), intervals[i].period + ' interval');
       setText(el('interval-label'), span(i));
       setText(el('vehicle-count'), String(vehicles(i)));
@@ -106,6 +112,10 @@ function initExplorer() {
       document.querySelectorAll('#periods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === intervals[i].period)));
     }
     const t = toSeconds(intervals[i].start) + Math.min(CONFIG.sim.intervalSeconds - 1, Math.floor(Math.max(0, sim.time)));
+    if (el('clock').textContent !== hhmm(t) + ':' + two(t % 60)) {
+      const stopped = sim.vehicles.filter(v => v.s < v.path.stopS && v.v < 0.5).length;
+      setText(el('queue'), stopped + ' stopped · simulated');
+    }
     setText(el('clock'), hhmm(t) + ':' + two(t % 60));
     setText(el('phase-stage'), STAGES[info.stage] + ',');
     setText(el('phase-countdown'), Math.ceil(info.remaining - 1e-6) + ' s left');
@@ -133,6 +143,52 @@ function initExplorer() {
     refresh(); renderer.draw(1);
   }
   function buildControls() {
+    const volumes = intervals.map((_,i) => vehicles(i));
+    const peak = Math.max(...volumes), busiest = volumes.indexOf(peak);
+    intervals.forEach((iv,i) => {
+      const bar = document.createElement('button');
+      bar.title = span(i) + ' · ' + volumes[i] + ' vehicles';
+      bar.setAttribute('aria-label', bar.title);
+      bar.style.setProperty('--volume', (100 * volumes[i] / (peak || 1)) + '%');
+      if (i && iv.period !== intervals[i-1].period) bar.className = 'period-start';
+      bar.onclick = () => goTo(i);
+      el('bars').append(bar);
+    });
+    const am = StatsPanel.peakHour(place,'AM'), pm = StatsPanel.peakHour(place,'PM');
+    const diff = am?.total && pm ? 100 * (pm.total - am.total) / am.total : null;
+    el('insights').textContent = 'Busiest 15 minutes · ' + span(busiest) + ' · ' + peak + ' vehicles'
+      + (diff === null ? '' : '   /   PM peak hour vs AM · ' + (diff > 0 ? '+' : '') + diff.toFixed(1) + '%');
+    const csv = [['Date','Period','Start','Approach','Right','Through','Left','U-turn','Crosswalk users']];
+    intervals.forEach(iv => iv.counts.forEach((row,k) => csv.push([place.countDate,iv.period,iv.start,place.approaches[k],...row])));
+    const download = document.createElement('a');
+    download.download = place.id + '.csv';
+    const contents = csv.map(row => row.map(x => '"' + String(x).replaceAll('"','""') + '"').join(',')).join('\r\n');
+    download.href = URL.createObjectURL(new Blob([contents], {type:'text/csv'}));
+    download.textContent = 'Download counts ↓ CSV';
+    el('insights').append(download);
+    for (const id of ['cars','people']) el(id).onchange = () => {
+      el('scene').toggleAttribute('data-hide-' + id, !el(id).checked);
+      renderer.draw(1);
+    };
+    el('expand').hidden = !document.fullscreenEnabled;
+    el('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el('intersection-view').requestFullscreen();
+    document.onfullscreenchange = () => {
+      el('expand').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      renderer.resize();
+      renderer.draw(1);
+    };
+    el('share').onclick = async () => {
+      const url = new URL(location.href);
+      url.searchParams.set('intersection',place.id);
+      url.searchParams.set('interval',sim.intervalIndex);
+      url.searchParams.set('at',Math.floor(sim.time));
+      url.searchParams.set('paused','1');
+      try {
+        await navigator.clipboard.writeText(url.href);
+        el('share').textContent = 'Copied!';
+        setTimeout(() => el('share').textContent = 'Copy link',1800);
+      } catch { window.prompt('Copy this link',url.href); }
+    };
     for (const period of periods) {
       const first = firstOf(period), last = intervals.map(i => i.period).lastIndexOf(period);
       const b = document.createElement('button');
@@ -210,7 +266,7 @@ function initExplorer() {
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
   if (!showMap && typeof ComparePanel !== 'undefined') ComparePanel.init(place);
-  if (showMap && typeof MapPicker !== 'undefined') MapPicker.init();
+
   if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
   let pending = 0;

@@ -436,8 +436,8 @@ const Renderer = (function () {
         ctx.save(); outline(ctx, 0); ctx.clip(); paintZebra(ctx, leg, 'rgba(238,246,255,.55)'); ctx.restore();
       }
       drawSignals();
-      for (const v of sim.vehicles) drawCar(v, blend);
-      drawPedestrians(blend);
+      if (!canvas.hasAttribute("data-hide-cars")) for (const v of sim.vehicles) drawCar(v, blend);
+      if (!canvas.hasAttribute("data-hide-people")) drawPedestrians(blend);
     }
 
     return { resize, draw, setSimulation(next) { sim = next; resize(); } };

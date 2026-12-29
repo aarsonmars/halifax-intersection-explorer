@@ -17,29 +17,39 @@ const MapPicker = (function () {
   const hrefFor = place => '?intersection=' + place.id;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function buildFallback() {
-    const box = document.getElementById('map-fallback');
-    if (!box || box.children.length) return;
-    const note = document.createElement('p');
-    note.className = 'map-fallback-note';
-    note.textContent = 'The map could not load (it needs an internet connection). Pick an intersection:';
-    box.appendChild(note);
+  const get = id => document.getElementById(id);
+  const markers = new Map();
+
+  function buildCards() {
+    get('animated-total').textContent = INTERSECTIONS.length;
     for (const place of INTERSECTIONS) {
-      const a = document.createElement('a');
-      a.className = 'map-card';
-      a.href = hrefFor(place);
-      a.innerHTML = '<strong>' + esc(place.name) + '</strong>'
-        + '<span>Counted ' + esc(place.countDate) + ' · '
-        + totalVehicles(place).toLocaleString('en-CA') + ' vehicles in the counted periods</span>';
-      box.appendChild(a);
+      const peak = [...new Set(place.intervals.map(i => i.period))]
+        .map(period => StatsPanel.peakHour(place, period)).filter(Boolean)
+        .sort((a,b) => b.total - a.total)[0];
+      const card = document.createElement('a');
+      card.className = 'map-card';
+      card.href = hrefFor(place);
+      card.innerHTML = '<strong>' + esc(place.name) + '</strong><span>' + esc(place.countDate) + '</span>'
+        + (peak ? '<span>Peak hour from ' + peak.start + ' · ' + peak.total.toLocaleString('en-CA') + ' vehicles</span>' : '')
+        + '<b>▶ &nbsp; Watch animation</b>';
+      for (const event of ['mouseenter','mouseleave','focus','blur']) {
+        card.addEventListener(event, () => markers.get(place)?.getElement()?.classList
+          .toggle('highlight', card.matches(':hover, :focus')));
+      }
+      get('cards').append(card);
     }
-    box.hidden = false;
   }
 
   function init() {
-    const mapEl = document.getElementById('picker-map');
-    if (!mapEl) return;
-    if (typeof L === 'undefined') { buildFallback(); return; }
+    buildCards();
+    if (matchMedia('(max-width: 540px)').matches) get('featured').open = false;
+    const mapEl = get('picker-map');
+    if (typeof L === 'undefined') {
+      mapEl.hidden = true;
+      get('map-status').textContent = 'Map unavailable. Choose an animation or search for a count file.';
+      loadAllCounts(null);
+      return;
+    }
 
     const map = L.map(mapEl, { scrollWheelZoom: true, attributionControl: true });
     map.attributionControl.setPrefix(false);
@@ -60,9 +70,9 @@ const MapPicker = (function () {
       maxZoom: 16, pane: 'shadowPane'
     }).addTo(map);
     // Tiles blocked/offline: keep the markers, but also offer the list.
-    setTimeout(() => { if (!tilesLoaded) buildFallback(); }, 5000);
+    setTimeout(() => { if (!tilesLoaded) get('map-status').textContent = 'Street tiles unavailable. Search for a count or choose an animation.'; }, 5000);
 
-    const bounds = [];
+
     for (const place of INTERSECTIONS) {
       if (typeof place.lat !== 'number' || typeof place.lng !== 'number') continue;
       const icon = L.divIcon({
@@ -71,7 +81,7 @@ const MapPicker = (function () {
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
-      const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, title: place.name });
+      const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, zIndexOffset: 1000, title: place.name });
       marker.bindPopup(
         '<div class="picker-popup"><strong>' + esc(place.name) + '</strong>'
         + '<span>Counted ' + esc(place.countDate) + '</span>'
@@ -83,29 +93,26 @@ const MapPicker = (function () {
       marker.on('mouseout', () => marker.closePopup());
       marker.on('click', () => { location.href = hrefFor(place); });
       marker.addTo(map);
-      bounds.push([place.lat, place.lng]);
+      markers.set(place, marker);
     }
-    map.setView([44.648, -63.605], 12); // framed so the Halifax Peninsula is visible
-    // The on-map hint explains the bubbles hold individual count
-    // locations; once the visitor zooms (or clicks a bubble, which
-    // zooms), they have found them, so fade it out for good.
-    const hint = document.getElementById('map-hint');
-    const dismissHint = () => { if (hint) hint.classList.add('is-hidden'); };
-    map.once('zoomstart', dismissHint);
-    loadAllCounts(map, dismissHint);
+    resetView(map);
+    new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+    loadAllCounts(map);
   }
 
-  // All 2,576 HRM turning-movement counts, clustered into numbered
-  // bubbles that split apart as you zoom in. The three animated
-  // intersections stay big on top. Click a dot for its count file.
-  function loadAllCounts(map, dismissHint) {
+  function resetView(map) {
+    map?.closePopup();
+    if (map && markers.size) map.fitBounds([...markers.values()].map(m => m.getLatLng()), {padding:[36,36], maxZoom:13});
+  }
+
+  function loadAllCounts(map) {
     const bases = ['data/processed/hrm-index/tmc-index.json',
                    '../data/processed/hrm-index/tmc-index.json'];
     const tryFetch = i => i >= bases.length ? Promise.reject()
       : fetch(bases[i]).then(r => r.ok ? r.json() : tryFetch(i + 1)).catch(() => tryFetch(i + 1));
     tryFetch(0).then(all => {
-      const layer = L.layerGroup().addTo(map);
-      const renderer = L.canvas({ padding: 0.5 });
+      const layer = map && L.layerGroup().addTo(map);
+      const renderer = map && L.canvas({ padding: 0.5 });
       const countEl = document.getElementById('tmc-count');
       let current = all;
       function dot(c) {
@@ -119,7 +126,10 @@ const MapPicker = (function () {
           + '</div>', { offset: [0, -4] }).addTo(layer);
       }
       function draw() {
+        countEl.textContent = current.length.toLocaleString('en-CA') + ' traffic counts';
+        if (!map) return;
         layer.clearLayers();
+        if (!get('archive').checked) return;
         const zoom = map.getZoom();
         if (zoom >= 15 || current.length <= 60) { current.forEach(dot); }
         else {
@@ -143,20 +153,80 @@ const MapPicker = (function () {
                 iconSize: [size, size], iconAnchor: [size / 2, size / 2]
               }),
               keyboard: true, title: g.length + ' counts — click to zoom in'
-            }).on('click', () => { dismissHint(); map.setView([lat, lng], Math.min(zoom + 2, 16)); }).addTo(layer);
+            }).on('click', () => { map.setView([lat, lng], Math.min(zoom + 2, 16)); }).addTo(layer);
           }
         }
-        if (countEl) countEl.textContent = current.length.toLocaleString('en-CA') + ' counts shown';
       }
-      draw();
-      map.on('zoomend', draw);
-      const input = document.getElementById('tmc-search');
-      if (input) input.addEventListener('input', () => {
-        const q = input.value.trim().toLowerCase();
-        current = q ? all.filter(c => c.n.toLowerCase().includes(q) || String(c.y).includes(q)) : all;
-        draw();
-      });
-    }).catch(() => {});
+      map?.on('zoomend', draw);
+      setupSearch(map, all, rows => { current = rows; draw(); });
+    }).catch(() => {
+      get('tmc-count').textContent = 'Count archive unavailable';
+      for (const id of ['tmc-search','year','archive']) get(id).disabled = true;
+      get('reset-map').onclick = () => resetView(map);
+    });
+  }
+
+  function setupSearch(map, all, update) {
+    const input = get('tmc-search'), year = get('year'), results = get('matches'), archive = get('archive');
+    for (const y of [...new Set(all.map(c => c.y))].filter(Boolean).sort().reverse()) year.add(new Option(y,y));
+    function filter() {
+      const terms = input.value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const matches = c => terms.every(t => (c.n + ' ' + c.y).toLowerCase().includes(t)) && (!year.value || String(c.y).includes(year.value));
+      const rows = all.filter(matches);
+      for (const [place,marker] of markers) {
+        if (matches({n:place.name,y:place.countDate})) marker.addTo(map);
+        else marker.remove();
+      }
+      update(rows);
+      results.replaceChildren();
+      results.hidden = !terms.length && !year.value;
+      if (results.hidden) return;
+      const options = INTERSECTIONS.map(p => ({n:p.name,y:p.countDate,place:p})).filter(matches);
+      if (archive.checked) {
+        const seen = new Set();
+        for (const row of rows) {
+          const key = row.u || row;
+          if (!seen.has(key)) options.push(row);
+          seen.add(key);
+          if (options.length >= 8) break;
+        }
+      }
+      if (!options.length) results.textContent = 'No matches. Try a different street or year.';
+      for (const c of options.slice(0,8)) {
+        const item = document.createElement(c.place || !map ? 'a' : 'button');
+        item.textContent = c.n + ' · ' + (c.place ? 'Watch animation' : (c.d || c.y) + ' · ' + (c.u || '').split('/').pop());
+        if (c.place || !map) item.href = c.place ? hrefFor(c.place) : c.u;
+        else item.onclick = () => {
+          results.hidden = true;
+          map.setView([c.lat,c.lng],16,{animate:false});
+          L.popup().setLatLng([c.lat,c.lng]).setContent('<div class="picker-popup"><strong>' + esc(c.n) +
+            '</strong>' + esc(c.d || c.y) + '<a class="picker-open" target="_blank" rel="noopener" href="' + esc(c.u) + '">Open count file</a></div>').openOn(map);
+          get('picker-map').focus({preventScroll:true});
+        };
+        results.append(item);
+      }
+    }
+    input.oninput = input.onfocus = filter;
+    year.onchange = () => {
+      filter();
+      if (map && !input.value.trim()) results.hidden = true;
+    };
+    archive.onchange = () => { filter(); results.hidden = true; map?.closePopup(); };
+    get('reset-map').onclick = () => {
+      input.value = year.value = '';
+      archive.checked = true;
+      filter();
+      resetView(map);
+    };
+    document.addEventListener('click', e => { if (!e.target.closest('.map-tools')) results.hidden = true; });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') results.hidden = true;
+      if (e.target === input && !results.hidden) {
+        if (e.key === 'Enter') results.firstElementChild?.click();
+        if (e.key === 'ArrowDown') results.firstElementChild?.focus();
+      }
+    });
+    filter();
   }
 
   return { init };

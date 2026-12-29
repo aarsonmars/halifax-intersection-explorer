@@ -50,7 +50,7 @@ const StatsPanel = (() => {
       `${iv.period} ${iv.start} — ${fmt(totalVeh)} vehicles, ${fmt(totals[4])} people on crosswalks`;
     document.getElementById('stats-dominant').textContent =
       `Dominant movement: ${dom.label}, ${fmt(dom.v)} vehicles (${Math.round(100 * dom.v / totalVeh)}% of the interval). ` +
-      `Left turns are ${Math.round(100 * totals[2] / totalVeh)}% and through traffic ${Math.round(100 * totals[1] / totalVeh)}% of all vehicles.`;
+      `Left turns are ${Math.round(100 * totals[2] / totalVeh)}%, right turns are ${Math.round(100 * totals[0] / totalVeh)}% and through traffic ${Math.round(100 * totals[1] / totalVeh)}% of all vehicles.`;
     document.getElementById('stats-table-body').innerHTML = rows +
       `<tr class="grand"><th scope="row">All approaches</th><td>${fmt(totals[0])}</td><td>${fmt(totals[1])}</td>` +
       `<td>${fmt(totals[2])}</td><td>${fmt(totals[3])}</td><td class="total">${fmt(totalVeh)}</td><td>${fmt(totals[4])}</td></tr>`;

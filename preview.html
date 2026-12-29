@@ -4,8 +4,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Halifax Intersection Operations Explorer</title>
-  <meta name="description" content="A Halifax turning-movement count, animated car by car through a working signalized intersection.">
+  <title>Halifax Intersection Explorer</title>
+  <link rel="icon" type="image/png" href="https://sagarbhandari.name.np/img/sagar.png" />
+  <link rel="apple-touch-icon" href="https://sagarbhandari.name.np/img/sagar.png" />
+  <meta name="description" content="Halifax intersections animated car by car from real HRM turning-movement counts, with movement tables, peak-hour volumes and PHF. Built by Sagar Bhandari.">
+  <link rel="canonical" href="https://sagarbhandari.name.np/halifax-intersection-explorer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Halifax Intersection Explorer">
+  <meta property="og:description" content="Halifax junctions animated car by car from real turning-movement counts. Pick an intersection on the map and watch counted vehicles move through it.">
+  <meta property="og:url" content="https://sagarbhandari.name.np/halifax-intersection-explorer/">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
 /*
  * styles.css
@@ -150,7 +158,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .stats-table caption{text-align:left;font-weight:600;padding-bottom:.5rem;opacity:.9}
 .stats-table th,.stats-table td{padding:.45rem .6rem;border-bottom:1px solid rgba(148,184,220,.18);text-align:right}
 .stats-table th:first-child{text-align:left;font-weight:600}
-.stats-table thead th{opacity:.75;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.stats-table thead th{opacity:.75;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
 .stats-table .total{font-weight:700}
 .stats-table tr.grand th,.stats-table tr.grand td{border-top:2px solid rgba(148,184,220,.45);font-weight:700}
 .stats-note{opacity:.75;font-size:.9rem;max-width:75ch}
@@ -167,10 +175,8 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .attribution a:hover{color:#5be0cf}
 
 /* --- map picker main page (added 23 Dec 2026) --- */
-#picker-map{height:min(72vh,680px);min-height:420px;border-radius:12px;border:1px solid var(--panel-line);background:var(--panel);z-index:0;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+#picker-map{height:min(68vh,640px);min-height:420px;border-radius:10px;border:1px solid var(--panel-line);background:var(--panel);z-index:0}
 .leaflet-container{font:inherit;background:var(--panel)}
-#picker-map .leaflet-tile-pane{filter:brightness(.68) contrast(1.38) saturate(.72)}
-#picker-map::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 90px rgba(2,12,22,.58)}
 .leaflet-control-attribution{background:rgba(11,28,44,.75)!important;color:var(--ink-soft)!important;font-size:10.5px}
 .leaflet-control-attribution a{color:var(--ink-soft)!important}
 .leaflet-bar a,.leaflet-bar a:hover{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--panel-line)!important}
@@ -200,8 +206,185 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 /* --- data load error (file:// fetch blocked) --- */
 #data-error code{background:rgba(255,255,255,.08);padding:.1em .35em;border-radius:4px}
 .data-error-detail{color:var(--ink-soft);font-size:13px;word-break:break-word}
+
+/* AM vs PM comparison */
+.compare-toggle{padding:.55rem 1rem;border-radius:999px;border:1px solid var(--line,#3a4356);background:transparent;color:inherit;cursor:pointer;font:inherit}
+.compare{margin:2rem 0}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.compare-grid figure{margin:0}
+.compare-grid figcaption{font-weight:600;margin-bottom:.4rem}
+.compare-grid canvas{width:100%;aspect-ratio:168/102;display:block;border-radius:12px;background:#10141d}
+.compare-controls{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.8rem 0 1.2rem}
+.compare-controls button{padding:.5rem .9rem;border-radius:999px;border:1px solid var(--line,#3a4356);background:transparent;color:inherit;cursor:pointer;font:inherit}
+.compare-note{opacity:.75;font-size:.9rem}
+.compare-bar-row{display:grid;grid-template-columns:11rem 1fr 5.5rem 1fr 5.5rem;gap:.6rem;align-items:center;margin:.45rem 0;font-size:.92rem}
+.compare-bar-track{background:rgba(127,140,160,.18);border-radius:6px;height:14px;overflow:hidden}
+.compare-bar{display:block;height:100%;border-radius:6px}
+.compare-bar.am{background:#4da3ff}
+.compare-bar.pm{background:#ffb84d}
+@media (max-width:760px){.compare-grid{grid-template-columns:1fr}.compare-bar-row{grid-template-columns:7.5rem 1fr 4.6rem;font-size:.72rem}.compare-bar-row .compare-bar-track:nth-of-type(2),.compare-bar-row .compare-bar-value:last-child{display:none}}
+
+/* Intersection dropdown, styled like a title above the animation */
+.switcher{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.intersection-select{font:inherit;font-size:1.35rem;font-weight:700;color:inherit;background:rgba(127,140,160,.12);border:1px solid var(--line,#3a4356);border-radius:999px;padding:.55rem 2.6rem .55rem 1.2rem;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%232dd4bf' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1.1rem center}
+.intersection-select:hover{border-color:#2dd4bf}
+.intersection-select{color-scheme:dark}
+.intersection-select option{background:#16202e;color:#e8eef6;font-size:1rem;font-weight:600}
+@media (max-width:760px){.intersection-select{font-size:1.05rem;width:100%}}
+/* Dropdown carries the intersection name; keep h1 for search/screen readers */
+#title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Methodology on the map (main) page */
+.methodology{margin:2.2rem 0 1rem}
+.methodology-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem}
+.methodology h3{margin:.2rem 0 .35rem;font-size:1.02rem}
+.methodology p{margin:0;opacity:.88;line-height:1.55}
+@media (max-width:760px){.methodology-grid{grid-template-columns:1fr}}
+
+/* All-counts search + legend */
+.map-tools{display:flex;gap:.8rem;align-items:center;margin:.6rem 0 .3rem;flex-wrap:wrap}
+#tmc-search{flex:1;min-width:240px;padding:.55rem .9rem;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:inherit;font:inherit}
+.tmc-count{opacity:.75;font-size:.9rem}
+.map-legend{opacity:.85;font-size:.9rem;margin:.2rem 0 .6rem}
+.legend-big,.legend-small{display:inline-block;border-radius:50%;background:#2dd4bf;vertical-align:middle}
+.legend-big{width:14px;height:14px;box-shadow:0 0 0 4px rgba(45,212,191,.25)}
+.legend-small{width:7px;height:7px;opacity:.7}
+
+.tmc-cluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(45,212,191,.22);border:2px solid #2dd4bf;color:#e6fffa;font-weight:700;font-size:.72rem;cursor:pointer}
+.tmc-cluster:hover{background:rgba(45,212,191,.4)}
+
+/* On-map hint: points out the individual count locations under the bubbles.
+   Fades away after the first zoom or bubble click (js/map.js). */
+.picker-map-wrap{position:relative}
+.map-hint{position:absolute;top:58%;left:50%;transform:translate(-50%,-50%);z-index:1000;width:max-content;max-width:min(560px,calc(100% - 110px));margin:0;padding:8px 14px;border:1px solid rgba(45,212,191,.45);border-radius:999px;background:rgba(11,28,44,.74);color:var(--ink);font-size:.88rem;line-height:1.35;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none;transition:opacity .45s ease,visibility .45s ease}
+.map-hint.is-hidden{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.map-hint{transition:none}}
+
+@media (max-width:640px){#tmc-search{min-width:0}.map-legend{font-size:.82rem;line-height:1.5}.map-hint{max-width:calc(100% - 92px);padding:7px 11px;font-size:.8rem}}
+
+/* Explorer workspace */
+.links,.actions,.map-key,#insights {display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px}
+.links a,#insights a,.map-card b {color:var(--through);font-weight:650;text-decoration:none}
+.links a:hover,#insights a:hover {text-decoration:underline}
+#map-view .masthead {align-items:center;margin:10px 0 26px;flex-wrap:wrap;gap:16px}
+#map-view h1 {white-space:normal;font-size:clamp(30px,4vw,44px);letter-spacing:-.04em}
+.eyebrow {color:var(--through);margin-bottom:8px}
+.explore {display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px}
+#featured summary {cursor:pointer;font-size:18px;font-weight:650;padding:10px 0}
+#animated-total {float:right;color:var(--through);background:#153d49;border-radius:20px;padding:2px 11px;font-size:14px}
+#cards {display:grid;gap:12px;margin-top:10px}
+.map-card {padding:18px;gap:5px;border-radius:14px}
+.map-card strong {font-size:18px;line-height:1.25}
+.map-card b {margin-top:9px;font-size:14px}
+.map-card:is(:hover,:focus-visible) {background:#14374a;border-color:var(--through)}
+.highlight .picker-marker-dot,.legend-big,.picker-marker-dot {background:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.highlight .picker-marker-dot {transform:scale(1.6)}
+.picker-marker::before,.picker-marker::after {border-color:var(--amber)}
+.map-tools {position:relative;flex-wrap:nowrap;margin:0;gap:8px}
+#tmc-search,.map-tools select,.map-tools button,.actions button {font:inherit;color:inherit;background:var(--panel);border:1px solid #375671;border-radius:10px;padding:10px 12px;min-width:0}
+.map-tools button,.actions button,select,summary {cursor:pointer}
+.map-key {justify-content:space-between;margin:12px 2px;color:var(--ink-soft)}
+.legend-big {width:9px;height:9px;margin-right:5px}
+input {accent-color:var(--through)}
+#matches {position:absolute;top:100%;left:0;right:0;z-index:3;max-height:320px;overflow:auto;background:var(--panel);border:1px solid #375671;border-radius:10px;padding:6px;box-shadow:0 16px 30px #03122188}
+#matches :is(button,a) {display:block;text-align:left;width:100%;border:0;color:inherit;text-decoration:none;padding:10px}
+#matches :is(button,a):hover,.actions button:hover,#reset-map:hover {background:#205069}
+#map-status {font-size:13px;color:var(--ink-soft);margin:8px 0}
+#picker-map[hidden] {display:none}
+#picker-map {height:clamp(430px,56vh,620px)}
+.methodology {border-top:1px solid var(--panel-line);padding-top:24px}
+.actions {margin-bottom:12px;color:var(--ink-soft)}
+#share,#insights a {margin-left:auto}
+#bars {display:flex;gap:2px;margin-top:6px}
+#bars button {height:34px;flex:1;padding:0;border:0;border-radius:2px;cursor:pointer;background:linear-gradient(to top,#598299 var(--volume),transparent 0)}
+#bars button.period-start {margin-left:4px}
+#bars button:hover,#bars button[aria-pressed=true] {background:linear-gradient(to top,var(--through) var(--volume),#214459 0)}
+#bars button[aria-pressed=true] {outline:1px solid var(--through)}
+#insights {margin-top:16px;padding:14px;background:var(--panel);border-radius:10px;font-variant-numeric:tabular-nums}
+.stats-grid {overflow:auto}
+.intersection-select {max-width:100%}
+@media(min-width:1000px){.controls {grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center}}
+@media(max-width:850px){
+  .explore {grid-template-columns:minmax(0,1fr)}
+  #cards {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+  .map-card {padding:12px}
+  .actions {gap:10px}
+  #intersection-view .masthead {flex-wrap:wrap}
+  #intersection-view .switcher {margin-top:12px}
+}
+@media(max-width:540px){
+  .page {padding:18px 14px}
+  .map-tools {display:grid;grid-template-columns:1fr auto}
+  #tmc-search {grid-column:1/-1;width:100%}
+  .map-key,.actions {font-size:13px;gap:8px}
+  #picker-map {height:52vh;min-height:320px}
+  .controls {grid-template-columns:1fr;justify-items:start}
+  .timeline {width:100%}
+  .speeds {grid-row:2;justify-self:end}
+  #play {grid-row:2;grid-column:1;min-width:92px;padding:0 8px}
+  .speeds {grid-column:1}
+  .actions button {padding:8px}
+  #share {margin-left:0}
+  .stats-grid {display:block}
+  .stats-table {font-size:13px}
+}
+
+@media(max-width:700px){
+  #intersection-view:not([hidden]) {display:flex;flex-direction:column;gap:12px;min-width:0}
+  .notes {order:initial}
+  .stats,.stats-grid {min-width:0}
+  .stage {display:contents}
+  .stage .legend {order:1}
+  #insights,.compare,.stats,.notes {order:2}
+  .stage .legend {padding:10px}
+  .stage .legend ul {display:flex;flex-wrap:wrap;gap:8px}
+  .stage .phase {padding:10px}
+}
+
+
+/* Reserve space for both toolbars and fit the scene into the remaining viewport. */
+html:has(#intersection-view:fullscreen) {overflow:hidden}
+#intersection-view:fullscreen {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:8px;
+  padding:10px;
+  background:var(--bg);
+  overflow:clip;
+  overscroll-behavior:none;
+}
+#intersection-view:fullscreen :is(.masthead,.switcher,.stats,.notes,#insights,.compare,.compare-toggle) {display:none}
+#intersection-view:fullscreen .actions {margin:0}
+#intersection-view:fullscreen .stage {display:block;min-height:0;overflow:hidden}
+#intersection-view:fullscreen #scene {width:100%;height:100%;object-fit:contain}
+#intersection-view:fullscreen .controls {
+  position:static;
+  margin:0;
+  padding:0;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+}
+@media(max-width:1080px), (max-height:600px) {
+  #intersection-view:fullscreen .panel {display:none}
+}
+@media(max-width:700px) {
+  #intersection-view:fullscreen .controls {grid-template-columns:1fr auto}
+  #intersection-view:fullscreen .speeds {grid-column:2}
+  #intersection-view:fullscreen #play {justify-self:start}
+}
+@media(max-height:500px) {
+  #intersection-view:fullscreen :is(#bars,.periods,#queue) {display:none}
+  #intersection-view:fullscreen {padding:4px;gap:4px}
+}
 </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <meta property="og:site_name" content="Sagar Bhandari">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Sagar Bhandari","url":"https://sagarbhandari.name.np/"}
+  </script>
+  <meta property="og:image" content="https://sagarbhandari.name.np/halifax-intersection-explorer/img/og-image.jpg">
+  <meta name="twitter:image" content="https://sagarbhandari.name.np/halifax-intersection-explorer/img/og-image.jpg">
 </head>
 <body>
   <main class="page">
@@ -211,7 +394,6 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     <section id="data-error" hidden aria-label="Data could not load">
       <header class="masthead">
         <div class="masthead-title">
-          <p class="eyebrow">Halifax Intersection Operations Explorer</p>
           <h1>Intersection data could not load</h1>
           <p class="lede">The model reads its counts and lane layout from the <code>data/</code> folder at runtime, and browsers block that when the page is opened directly from disk (<code>file://</code>).</p>
           <p class="lede">Run a local server from the project (repo) root, then open the page through it:</p>
@@ -226,19 +408,56 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     <section id="map-view" aria-label="Pick an intersection">
       <header class="masthead">
         <div class="masthead-title">
-          <p class="eyebrow">Halifax Intersection Operations Explorer</p>
-          <h1>Pick an intersection</h1>
-          <p class="lede">Halifax junctions, animated car by car from real turning-movement counts. Select a highlighted intersection to view it.</p>
+          <p class="eyebrow">Halifax Regional Municipality · Traffic studies</p>
+          <h1>Halifax Intersection Explorer</h1>
+          <p class="lede">Watch traffic move through a junction or find a street’s original count file.</p>
         </div>
+        <nav class="links"><a href="#method">How it works</a><a href="#source">Data source</a><a href="https://github.com/aarsonmars/halifax-intersection-explorer">GitHub ↗</a></nav>
       </header>
-      <div id="picker-map" role="application" aria-label="Map of Halifax with the designed intersections highlighted"></div>
-      <div id="map-fallback" hidden></div>
+      <div class="explore">
+        <details open id="featured">
+          <summary>Animated intersections <span id="animated-total"></span></summary>
+          <div id="cards"></div>
+        </details>
+        <section class="atlas" aria-label="Traffic count archive">
+          <div class="map-tools">
+            <input id="tmc-search" type="search" placeholder="Search streets or year" aria-label="Search streets or year" aria-controls="matches">
+            <select id="year" aria-label="Count year"><option value="">All years</option></select>
+            <button id="reset-map">Reset</button>
+            <div id="matches" hidden></div>
+          </div>
+          <div class="map-key"><label><input type="checkbox" id="archive" checked> <span id="tmc-count" aria-live="polite">Traffic counts</span></label><span><i class="legend-big"></i> Animated</span></div>
+          <div id="picker-map" aria-label="Map of Halifax intersections"></div>
+          <p id="map-status">Select a numbered circle to zoom in, then a dot to open a count.</p>
+        </section>
+      </div>
+      <section id="method" class="methodology" aria-label="How this works">
+        <h2>How this works</h2>
+        <div class="methodology-grid">
+          <div>
+            <h3>The counts are real</h3>
+            <p>Each animation is built from a Halifax Regional Municipality turning-movement count: vehicles recorded by movement (right, through, left, U-turn) and people on crosswalks, in 15-minute totals. One animated car is one counted vehicle, and the count date is shown on every intersection page.</p>
+          </div>
+          <div>
+            <h3>The movement is modelled</h3>
+            <p>The count has no record of individual vehicles, so this is not a replay. Arrival times within each 15 minutes, lane choices, speeds, gaps and walking directions are simulated with car-following and gap-acceptance rules, and every vehicle is drawn as a car.</p>
+          </div>
+          <div>
+            <h3>Signal timing is illustrative</h3>
+            <p>HRM does not publish the timing plans with these counts. The phase plans here are designed so the counted volumes can clear, not measured from the street — so queues and delays in the animation are illustrative, not findings about the real intersections.</p>
+          </div>
+          <div>
+            <h3>Data and licence</h3>
+            <p>Source: HRM Traffic Studies open data, containing information licenced under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence—Halifax</a>. Counts are single-day snapshots. This project is not endorsed by Halifax Regional Municipality.</p>
+          </div>
+        </div>
+      </section>
+
     </section>
 
     <div id="intersection-view" hidden>
     <header class="masthead">
       <div class="masthead-title">
-        <p class="eyebrow">Halifax Intersection Operations Explorer</p>
         <h1 id="title">Main Avenue × Dunbrack Street</h1>
         <p class="lede">Traffic counted on <span id="count-date">18 December 2024</span>, played one car at a time.</p>
       </div>
@@ -252,6 +471,13 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 
     <nav class="switcher" id="switcher" aria-label="Choose intersection"></nav>
 
+    <div class="actions">
+      <label><input type="checkbox" id="cars" checked> Vehicles</label>
+      <label><input type="checkbox" id="people" checked> Pedestrians</label>
+      <span id="queue" title="Simulated vehicles moving below 0.5 m/s before the stop line"></span>
+      <button id="share" aria-live="polite">Copy link</button>
+      <button id="expand">Fullscreen</button>
+    </div>
     <section class="stage" aria-label="Animated intersection">
       <canvas id="scene" role="img" aria-label="Top-down animation of traffic at the intersection"></canvas>
 
@@ -284,12 +510,36 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 
       <div class="timeline">
         <div class="periods" id="periods" role="group" aria-label="Count period"></div>
+        <div id="bars" aria-label="Vehicles per 15 minutes" role="group"></div>
         <input type="range" id="interval" min="0" max="23" step="1" value="16" aria-label="15-minute interval">
       </div>
 
       <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
+      <button type="button" id="compare-toggle" class="compare-toggle" aria-expanded="false">Compare AM / PM</button>
     </section>
 
+
+    <div id="insights"></div>
+    <section class="compare" id="compare" hidden aria-label="AM versus PM comparison">
+      <h2>AM vs PM</h2>
+      <p class="compare-summary" id="compare-summary"></p>
+      <div class="compare-grid">
+        <figure>
+          <figcaption id="compare-am-label">AM peak</figcaption>
+          <canvas id="compare-am" role="img" aria-label="Animation of the AM peak 15 minutes"></canvas>
+        </figure>
+        <figure>
+          <figcaption id="compare-pm-label">PM peak</figcaption>
+          <canvas id="compare-pm" role="img" aria-label="Animation of the PM peak 15 minutes"></canvas>
+        </figure>
+      </div>
+      <div class="compare-controls">
+        <button type="button" id="compare-play">Pause comparison</button>
+        <button type="button" id="compare-restart">Restart both</button>
+        <span class="compare-note">Both run the peak 15 minutes at 2×, started together. Same illustrative signal timing.</span>
+      </div>
+      <div class="compare-bars" id="compare-bars"></div>
+    </section>
 
     <section class="stats" aria-label="Count statistics">
       <h2>The numbers behind the animation</h2>
@@ -327,7 +577,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 
     </div>
 
-    <footer class="attribution">
+    <footer id="source" class="attribution">
       <p>Data source: HRM Traffic Studies turning-movement counts, Halifax Regional Municipality.</p>
       <p>Contains information licenced under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence—Halifax</a>.</p>
       <p>Counts are single-day snapshots; the animation and signal timing are illustrative. This project is not endorsed by Halifax Regional Municipality.</p>
@@ -810,6 +1060,14 @@ const Geometry = (function () {
     return Math.max(sectionHalf(road.directions[L.entering], c), exitHalf(road.directions[L.leaving], c));
   }
   const legHalfNear = (layout, leg) => halfWidth(layout, leg, 0);
+  // Pavement width on ONE side of a leg: side +1 = approach side,
+  // -1 = receiving side. Asymmetric approaches (Almon: SB LT+R in,
+  // one NB lane out) must not mirror the wider side onto the other.
+  function sideHalf(layout, leg, side, c) {
+    const L = LEGS[leg], road = layout.roads[L.road];
+    return side > 0 ? sectionHalf(road.directions[L.entering], c)
+                    : exitHalf(road.directions[L.leaving], c);
+  }
 
   // --- Path builder -----------------------------------------------------------
   // Entry lane -> (straight | constant-radius arc) -> exit lane, then resampled
@@ -1107,7 +1365,7 @@ const Geometry = (function () {
 
   const sampleIndex = s => Math.max(0, Math.round(s / DS));
 
-  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, flare, sampleIndex };
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, sideHalf, flare, sampleIndex };
 })();
 </script>
   <script>
@@ -1787,19 +2045,24 @@ const Renderer = (function () {
     function outline(c, grow) {
       const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 140;
       const rc = cfg.road.curbRadius, r = Math.max(0.1, rc - grow);
-      const vx = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow, hy = (leg, d) => G.halfWidth(sim.layout, leg, d) + grow;
+      // Approach side of a leg: east on S, west on N, south on W, north on E.
+      const vSide = (leg, sx) => (sx > 0) === (leg === 'S') ? 1 : -1;
+      const hSide = (leg, sy) => (sy > 0) === (leg === 'W') ? 1 : -1;
+      const vx = (leg, sx, d) => G.sideHalf(sim.layout, leg, vSide(leg, sx), d) + grow;
+      const hy = (leg, sy, d) => G.sideHalf(sim.layout, leg, hSide(leg, sy), d) + grow;
       const steps = [];
       for (let d = far; d > 0; d -= 1) steps.push(d);
       // Trace one quadrant from the vertical leg round to the horizontal leg.
       const quadrant = (sx, sy, inward) => {
         const vLeg = sy < 0 ? 'N' : 'S', hLeg = sx > 0 ? 'E' : 'W';
-        const cx = G.legHalfNear(sim.layout, vLeg) + rc, cy = G.legHalfNear(sim.layout, hLeg) + rc, pts = [];
-        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, d), sy * d]));
+        const cx = G.sideHalf(sim.layout, vLeg, vSide(vLeg, sx), 0) + rc;
+        const cy = G.sideHalf(sim.layout, hLeg, hSide(hLeg, sy), 0) + rc, pts = [];
+        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, sx, d), sy * d]));
         for (let i = 0; i <= 14; i++) {
           const a = i / 14 * Math.PI / 2;
           pts.push([sx * (cx - r * Math.cos(a)), sy * (cy - r * Math.sin(a))]);
         }
-        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, d)]));
+        steps.slice().reverse().filter(d => d > cx).forEach(d => pts.push([sx * d, sy * hy(hLeg, sy, d)]));
         return inward ? pts : pts.reverse();
       };
       const all = [].concat(quadrant(1, -1, true), quadrant(1, 1, false), quadrant(-1, 1, true), quadrant(-1, -1, false));
@@ -1856,7 +2119,7 @@ const Renderer = (function () {
 
       // Edge lines
       c.lineWidth = 0.12; c.strokeStyle = C.markingSoft; c.setLineDash([]);
-      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.halfWidth(sim.layout, leg, d) - 0.35), roadAll.stop, far);
+      for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.sideHalf(sim.layout, leg, side, d) - 0.35), roadAll.stop, far);
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
@@ -2176,8 +2439,8 @@ const Renderer = (function () {
         ctx.save(); outline(ctx, 0); ctx.clip(); paintZebra(ctx, leg, 'rgba(238,246,255,.55)'); ctx.restore();
       }
       drawSignals();
-      for (const v of sim.vehicles) drawCar(v, blend);
-      drawPedestrians(blend);
+      if (!canvas.hasAttribute("data-hide-cars")) for (const v of sim.vehicles) drawCar(v, blend);
+      if (!canvas.hasAttribute("data-hide-people")) drawPedestrians(blend);
     }
 
     return { resize, draw, setSimulation(next) { sim = next; resize(); } };
@@ -2239,7 +2502,7 @@ const StatsPanel = (() => {
       `${iv.period} ${iv.start} — ${fmt(totalVeh)} vehicles, ${fmt(totals[4])} people on crosswalks`;
     document.getElementById('stats-dominant').textContent =
       `Dominant movement: ${dom.label}, ${fmt(dom.v)} vehicles (${Math.round(100 * dom.v / totalVeh)}% of the interval). ` +
-      `Left turns are ${Math.round(100 * totals[2] / totalVeh)}% and through traffic ${Math.round(100 * totals[1] / totalVeh)}% of all vehicles.`;
+      `Left turns are ${Math.round(100 * totals[2] / totalVeh)}%, right turns are ${Math.round(100 * totals[0] / totalVeh)}% and through traffic ${Math.round(100 * totals[1] / totalVeh)}% of all vehicles.`;
     document.getElementById('stats-table-body').innerHTML = rows +
       `<tr class="grand"><th scope="row">All approaches</th><td>${fmt(totals[0])}</td><td>${fmt(totals[1])}</td>` +
       `<td>${fmt(totals[2])}</td><td>${fmt(totals[3])}</td><td class="total">${fmt(totalVeh)}</td><td>${fmt(totals[4])}</td></tr>`;
@@ -2258,6 +2521,119 @@ const StatsPanel = (() => {
     update();
   }
   return { init, render, peakHour };
+})();
+</script>
+  <script>
+/*
+ * compare.js
+ * Purpose: AM vs PM comparison — the peak 15 minutes of each period animated
+ * side by side (two independent simulations, same seed, started together),
+ * plus approach-volume bars for the full AM and PM periods.
+ * Exports (global): ComparePanel.init(place)
+ */
+const ComparePanel = (() => {
+  'use strict';
+  const fmt = n => n.toLocaleString('en-CA');
+  const veh = c => c[0] + c[1] + c[2] + c[3];
+  const intervalVehicles = iv => iv.counts.reduce((n, c) => n + veh(c), 0);
+
+  function peakInterval(place, period) {
+    let best = -1, bestV = -1;
+    place.intervals.forEach((iv, i) => {
+      if (iv.period !== period) return;
+      const v = intervalVehicles(iv);
+      if (v > bestV) { bestV = v; best = i; }
+    });
+    return best;
+  }
+
+  function init(place) {
+    const section = document.getElementById('compare');
+    const toggle = document.getElementById('compare-toggle');
+    if (!section || !toggle) return;
+    const amIdx = peakInterval(place, 'AM');
+    const pmIdx = peakInterval(place, 'PM');
+    if (amIdx < 0 || pmIdx < 0) { toggle.hidden = true; return; }
+
+    let sims = null, renderers = null, playing = false, bank = 0, lastFrame = 0, raf = 0;
+
+    function label(id, period, idx) {
+      const iv = place.intervals[idx];
+      document.getElementById(id).textContent =
+        period + ' peak · ' + iv.start + ' · ' + fmt(intervalVehicles(iv)) + ' vehicles in 15 min';
+    }
+    label('compare-am-label', 'AM', amIdx);
+    label('compare-pm-label', 'PM', pmIdx);
+
+    // Approach bars: full-period totals, AM vs PM.
+    const totals = period => place.approaches.map((_, a) =>
+      place.intervals.filter(iv => iv.period === period)
+        .reduce((n, iv) => n + veh(iv.counts[a]), 0));
+    const am = totals('AM'), pm = totals('PM');
+    const max = Math.max(...am, ...pm, 1);
+    const sum = xs => xs.reduce((a, b) => a + b, 0);
+    document.getElementById('compare-summary').textContent =
+      'Full periods: AM ' + fmt(sum(am)) + ' vehicles vs PM ' + fmt(sum(pm)) + ' vehicles. ' +
+      'Bars show each approach’s share of its period; watch which approach dominates in the morning and which takes over in the evening.';
+    document.getElementById('compare-bars').innerHTML = place.approaches.map((name, a) =>
+      '<div class="compare-bar-row"><span class="compare-bar-name">' + name + '</span>' +
+      '<span class="compare-bar-track"><span class="compare-bar am" style="width:' + (100 * am[a] / max).toFixed(1) + '%"></span></span>' +
+      '<span class="compare-bar-value">AM ' + fmt(am[a]) + '</span>' +
+      '<span class="compare-bar-track"><span class="compare-bar pm" style="width:' + (100 * pm[a] / max).toFixed(1) + '%"></span></span>' +
+      '<span class="compare-bar-value">PM ' + fmt(pm[a]) + '</span></div>').join('');
+
+    function build() {
+      sims = [amIdx, pmIdx].map(idx => Simulation.create(place, CONFIG, { seed: CONFIG.sim.seed, interval: idx }));
+      renderers = [
+        Renderer.create(document.getElementById('compare-am'), sims[0], CONFIG),
+        Renderer.create(document.getElementById('compare-pm'), sims[1], CONFIG)
+      ];
+      renderers.forEach(r => { r.resize(); r.draw(1); });
+    }
+    function frame(ms) {
+      if (!playing) return;
+      raf = requestAnimationFrame(frame);
+      const elapsed = lastFrame ? Math.min(CONFIG.sim.maxFrameSeconds, (ms - lastFrame) / 1000) : 0;
+      lastFrame = ms;
+      bank += elapsed * 2; // 2x so the comparison reads quickly
+      const dt = CONFIG.sim.dt, budget = performance.now() + 40;
+      while (bank >= dt) {
+        sims.forEach(s => s.step());
+        bank -= dt;
+        if (performance.now() > budget) bank = 0;
+      }
+      renderers.forEach(r => r.draw(bank / dt));
+    }
+    function setPlaying(on) {
+      playing = on; bank = 0; lastFrame = 0;
+      document.getElementById('compare-play').textContent = on ? 'Pause comparison' : 'Play comparison';
+      cancelAnimationFrame(raf);
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    toggle.addEventListener('click', () => {
+      const open = section.hidden;
+      section.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Hide AM / PM comparison' : 'Compare AM / PM';
+      if (open) {
+        if (!sims) build(); else renderers.forEach(r => { r.resize(); r.draw(1); });
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setPlaying(true);
+      } else setPlaying(false);
+    });
+    document.getElementById('compare-play').addEventListener('click', () => setPlaying(!playing));
+    document.getElementById('compare-restart').addEventListener('click', () => {
+      build(); setPlaying(true);
+    });
+    let pending = 0;
+    window.addEventListener('resize', () => {
+      if (section.hidden || !renderers) return;
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => renderers.forEach(r => { r.resize(); r.draw(1); }));
+    });
+    if (new URLSearchParams(location.search).get('compare') === '1') toggle.click();
+  }
+  return { init };
 })();
 </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2281,31 +2657,41 @@ const MapPicker = (function () {
   const hrefFor = place => '?intersection=' + place.id;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function buildFallback() {
-    const box = document.getElementById('map-fallback');
-    if (!box || box.children.length) return;
-    const note = document.createElement('p');
-    note.className = 'map-fallback-note';
-    note.textContent = 'The map could not load (it needs an internet connection). Pick an intersection:';
-    box.appendChild(note);
+  const get = id => document.getElementById(id);
+  const markers = new Map();
+
+  function buildCards() {
+    get('animated-total').textContent = INTERSECTIONS.length;
     for (const place of INTERSECTIONS) {
-      const a = document.createElement('a');
-      a.className = 'map-card';
-      a.href = hrefFor(place);
-      a.innerHTML = '<strong>' + esc(place.name) + '</strong>'
-        + '<span>Counted ' + esc(place.countDate) + ' · '
-        + totalVehicles(place).toLocaleString('en-CA') + ' vehicles in the counted periods</span>';
-      box.appendChild(a);
+      const peak = [...new Set(place.intervals.map(i => i.period))]
+        .map(period => StatsPanel.peakHour(place, period)).filter(Boolean)
+        .sort((a,b) => b.total - a.total)[0];
+      const card = document.createElement('a');
+      card.className = 'map-card';
+      card.href = hrefFor(place);
+      card.innerHTML = '<strong>' + esc(place.name) + '</strong><span>' + esc(place.countDate) + '</span>'
+        + (peak ? '<span>Peak hour from ' + peak.start + ' · ' + peak.total.toLocaleString('en-CA') + ' vehicles</span>' : '')
+        + '<b>▶ &nbsp; Watch animation</b>';
+      for (const event of ['mouseenter','mouseleave','focus','blur']) {
+        card.addEventListener(event, () => markers.get(place)?.getElement()?.classList
+          .toggle('highlight', card.matches(':hover, :focus')));
+      }
+      get('cards').append(card);
     }
-    box.hidden = false;
   }
 
   function init() {
-    const mapEl = document.getElementById('picker-map');
-    if (!mapEl) return;
-    if (typeof L === 'undefined') { buildFallback(); return; }
+    buildCards();
+    if (matchMedia('(max-width: 540px)').matches) get('featured').open = false;
+    const mapEl = get('picker-map');
+    if (typeof L === 'undefined') {
+      mapEl.hidden = true;
+      get('map-status').textContent = 'Map unavailable. Choose an animation or search for a count file.';
+      loadAllCounts(null);
+      return;
+    }
 
-    const map = L.map(mapEl, { scrollWheelZoom: true, attributionControl: true, maxZoom: 19 });
+    const map = L.map(mapEl, { scrollWheelZoom: true, attributionControl: true });
     map.attributionControl.setPrefix(false);
 
     let tilesLoaded = 0;
@@ -2313,8 +2699,7 @@ const MapPicker = (function () {
     // basemaps now return "API key required" tiles, checked 23 Dec 2026.)
     const esri = 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/';
     const tiles = L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      maxNativeZoom: 16,
+      maxZoom: 16,
       attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, '
         + '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, '
         + 'and the GIS User Community'
@@ -2322,15 +2707,12 @@ const MapPicker = (function () {
     tiles.on('tileload', () => { tilesLoaded++; });
     tiles.addTo(map);
     L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      maxNativeZoom: 16,
-      pane: 'shadowPane',
-      opacity: 0.82
+      maxZoom: 16, pane: 'shadowPane'
     }).addTo(map);
     // Tiles blocked/offline: keep the markers, but also offer the list.
-    setTimeout(() => { if (!tilesLoaded) buildFallback(); }, 5000);
+    setTimeout(() => { if (!tilesLoaded) get('map-status').textContent = 'Street tiles unavailable. Search for a count or choose an animation.'; }, 5000);
 
-    const bounds = [];
+
     for (const place of INTERSECTIONS) {
       if (typeof place.lat !== 'number' || typeof place.lng !== 'number') continue;
       const icon = L.divIcon({
@@ -2339,10 +2721,7 @@ const MapPicker = (function () {
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
-      const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, title: place.name });
-      marker.bindTooltip(esc(place.name), {
-        permanent: true, direction: 'top', offset: [0, -20], className: 'picker-label'
-      });
+      const marker = L.marker([place.lat, place.lng], { icon, keyboard: true, zIndexOffset: 1000, title: place.name });
       marker.bindPopup(
         '<div class="picker-popup"><strong>' + esc(place.name) + '</strong>'
         + '<span>Counted ' + esc(place.countDate) + '</span>'
@@ -2351,14 +2730,143 @@ const MapPicker = (function () {
         { closeButton: true, offset: [0, -14] }
       );
       marker.on('mouseover', () => marker.openPopup());
+      marker.on('mouseout', () => marker.closePopup());
       marker.on('click', () => { location.href = hrefFor(place); });
       marker.addTo(map);
-      bounds.push([place.lat, place.lng]);
+      markers.set(place, marker);
     }
-    if (bounds.length) {
-      map.fitBounds(bounds, { padding: [42, 42] });
-      map.setZoom(Math.min(map.getZoom() + 1, 19));
-    } else map.setView([44.65, -63.62], 14);
+    resetView(map);
+    new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+    loadAllCounts(map);
+  }
+
+  function resetView(map) {
+    map?.closePopup();
+    if (map && markers.size) map.fitBounds([...markers.values()].map(m => m.getLatLng()), {padding:[36,36], maxZoom:13});
+  }
+
+  function loadAllCounts(map) {
+    const bases = ['data/processed/hrm-index/tmc-index.json',
+                   '../data/processed/hrm-index/tmc-index.json'];
+    const tryFetch = i => i >= bases.length ? Promise.reject()
+      : fetch(bases[i]).then(r => r.ok ? r.json() : tryFetch(i + 1)).catch(() => tryFetch(i + 1));
+    tryFetch(0).then(all => {
+      const layer = map && L.layerGroup().addTo(map);
+      const renderer = map && L.canvas({ padding: 0.5 });
+      const countEl = document.getElementById('tmc-count');
+      let current = all;
+      function dot(c) {
+        L.circleMarker([c.lat, c.lng], {
+          renderer, radius: 4, weight: 1, color: '#7fd8cf',
+          fillColor: '#2dd4bf', fillOpacity: 0.6, opacity: 0.85
+        }).bindPopup(
+          '<div class="picker-popup"><strong>' + esc(c.n) + '</strong>'
+          + '<span>Turning-movement count' + (c.d ? ' \u00b7 ' + esc(c.d) : '') + '</span>'
+          + (c.u ? '<a class="picker-open" href="' + esc(c.u) + '" target="_blank" rel="noopener">Open count file</a>' : '')
+          + '</div>', { offset: [0, -4] }).addTo(layer);
+      }
+      function draw() {
+        countEl.textContent = current.length.toLocaleString('en-CA') + ' traffic counts';
+        if (!map) return;
+        layer.clearLayers();
+        if (!get('archive').checked) return;
+        const zoom = map.getZoom();
+        if (zoom >= 15 || current.length <= 60) { current.forEach(dot); }
+        else {
+          const cell = 360 / Math.pow(2, zoom) * 0.9; // grid cell in degrees
+          const groups = new Map();
+          for (const c of current) {
+            const key = Math.floor(c.lat / cell) + ':' + Math.floor(c.lng / cell);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(c);
+          }
+          for (const g of groups.values()) {
+            if (g.length === 1) { dot(g[0]); continue; }
+            const lat = g.reduce((a, c) => a + c.lat, 0) / g.length;
+            const lng = g.reduce((a, c) => a + c.lng, 0) / g.length;
+            const size = g.length > 200 ? 38 : g.length > 50 ? 32 : 26;
+            L.marker([lat, lng], {
+              icon: L.divIcon({
+                className: 'tmc-cluster-wrap',
+                html: '<span class="tmc-cluster" style="width:' + size + 'px;height:' + size + 'px">'
+                      + g.length.toLocaleString('en-CA') + '</span>',
+                iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+              }),
+              keyboard: true, title: g.length + ' counts — click to zoom in'
+            }).on('click', () => { map.setView([lat, lng], Math.min(zoom + 2, 16)); }).addTo(layer);
+          }
+        }
+      }
+      map?.on('zoomend', draw);
+      setupSearch(map, all, rows => { current = rows; draw(); });
+    }).catch(() => {
+      get('tmc-count').textContent = 'Count archive unavailable';
+      for (const id of ['tmc-search','year','archive']) get(id).disabled = true;
+      get('reset-map').onclick = () => resetView(map);
+    });
+  }
+
+  function setupSearch(map, all, update) {
+    const input = get('tmc-search'), year = get('year'), results = get('matches'), archive = get('archive');
+    for (const y of [...new Set(all.map(c => c.y))].filter(Boolean).sort().reverse()) year.add(new Option(y,y));
+    function filter() {
+      const terms = input.value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const matches = c => terms.every(t => (c.n + ' ' + c.y).toLowerCase().includes(t)) && (!year.value || String(c.y).includes(year.value));
+      const rows = all.filter(matches);
+      for (const [place,marker] of markers) {
+        if (matches({n:place.name,y:place.countDate})) marker.addTo(map);
+        else marker.remove();
+      }
+      update(rows);
+      results.replaceChildren();
+      results.hidden = !terms.length && !year.value;
+      if (results.hidden) return;
+      const options = INTERSECTIONS.map(p => ({n:p.name,y:p.countDate,place:p})).filter(matches);
+      if (archive.checked) {
+        const seen = new Set();
+        for (const row of rows) {
+          const key = row.u || row;
+          if (!seen.has(key)) options.push(row);
+          seen.add(key);
+          if (options.length >= 8) break;
+        }
+      }
+      if (!options.length) results.textContent = 'No matches. Try a different street or year.';
+      for (const c of options.slice(0,8)) {
+        const item = document.createElement(c.place || !map ? 'a' : 'button');
+        item.textContent = c.n + ' · ' + (c.place ? 'Watch animation' : (c.d || c.y) + ' · ' + (c.u || '').split('/').pop());
+        if (c.place || !map) item.href = c.place ? hrefFor(c.place) : c.u;
+        else item.onclick = () => {
+          results.hidden = true;
+          map.setView([c.lat,c.lng],16,{animate:false});
+          L.popup().setLatLng([c.lat,c.lng]).setContent('<div class="picker-popup"><strong>' + esc(c.n) +
+            '</strong>' + esc(c.d || c.y) + '<a class="picker-open" target="_blank" rel="noopener" href="' + esc(c.u) + '">Open count file</a></div>').openOn(map);
+          get('picker-map').focus({preventScroll:true});
+        };
+        results.append(item);
+      }
+    }
+    input.oninput = input.onfocus = filter;
+    year.onchange = () => {
+      filter();
+      if (map && !input.value.trim()) results.hidden = true;
+    };
+    archive.onchange = () => { filter(); results.hidden = true; map?.closePopup(); };
+    get('reset-map').onclick = () => {
+      input.value = year.value = '';
+      archive.checked = true;
+      filter();
+      resetView(map);
+    };
+    document.addEventListener('click', e => { if (!e.target.closest('.map-tools')) results.hidden = true; });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') results.hidden = true;
+      if (e.target === input && !results.hidden) {
+        if (e.key === 'Enter') results.firstElementChild?.click();
+        if (e.key === 'ArrowDown') results.firstElementChild?.focus();
+      }
+    });
+    filter();
   }
 
   return { init };
@@ -2398,7 +2906,12 @@ function initExplorer() {
   const showMap = !wanted && !query.has('interval') && !query.has('at');
   el('map-view').hidden = !showMap;
   el('intersection-view').hidden = showMap;
-  if (!showMap) document.title = place.name + ' | Halifax Intersection Operations Explorer';
+  if (!showMap) document.title = place.name + ' | Halifax Intersection Explorer';
+  if (showMap) {
+    MapPicker.init();
+    window.explorer = { view: 'map' };
+    return;
+  }
   const intervals = place.intervals, lastInterval = intervals.length - 1;
   const clampInterval = i => Math.max(0, Math.min(lastInterval, Math.round(Number(i)) || 0));
   const firstOf = period => Math.max(0, intervals.findIndex(i => i.period === period));
@@ -2429,7 +2942,9 @@ function initExplorer() {
     const uTurns = intervals.reduce((n, i) => n + i.counts.reduce((m, c) => m + c[3], 0), 0);
     el('title').textContent = place.name;
     el('count-date').textContent = place.countDate;
-    el('note-counted').textContent = place.sourceName + ' ' + place.sourceFile + ', ' + place.countDate + ': '
+    el('note-counted').innerHTML = place.sourceName + ' '
+      + '<a href="https://files.halifax.ca/open-data/documents/traffic_studies/' + place.sourceFile
+      + '" target="_blank" rel="noopener">' + place.sourceFile + ' (original count PDF)</a>, ' + place.countDate + ': '
       + all.toLocaleString('en-CA') + ' vehicles and ' + people + ' crosswalk users over six hours, in 15-minute totals by movement. '
       + 'One car is drawn for each vehicle counted and one dot for each crosswalk user. The clock runs in real time at 1×.';
     el('note-simulated').textContent = 'This is not a replay: the count has no record of individual vehicles. Arrival times within each interval, '
@@ -2461,6 +2976,7 @@ function initExplorer() {
     const i = sim.intervalIndex, info = sim.signalInfo();
     if (i !== shownInterval) {
       shownInterval = i;
+      [...el('bars').children].forEach((b,k) => b.setAttribute('aria-pressed', k === i));
       setText(el('period-label'), intervals[i].period + ' interval');
       setText(el('interval-label'), span(i));
       setText(el('vehicle-count'), String(vehicles(i)));
@@ -2471,6 +2987,10 @@ function initExplorer() {
       document.querySelectorAll('#periods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === intervals[i].period)));
     }
     const t = toSeconds(intervals[i].start) + Math.min(CONFIG.sim.intervalSeconds - 1, Math.floor(Math.max(0, sim.time)));
+    if (el('clock').textContent !== hhmm(t) + ':' + two(t % 60)) {
+      const stopped = sim.vehicles.filter(v => v.s < v.path.stopS && v.v < 0.5).length;
+      setText(el('queue'), stopped + ' stopped · simulated');
+    }
     setText(el('clock'), hhmm(t) + ':' + two(t % 60));
     setText(el('phase-stage'), STAGES[info.stage] + ',');
     setText(el('phase-countdown'), Math.ceil(info.remaining - 1e-6) + ' s left');
@@ -2498,6 +3018,52 @@ function initExplorer() {
     refresh(); renderer.draw(1);
   }
   function buildControls() {
+    const volumes = intervals.map((_,i) => vehicles(i));
+    const peak = Math.max(...volumes), busiest = volumes.indexOf(peak);
+    intervals.forEach((iv,i) => {
+      const bar = document.createElement('button');
+      bar.title = span(i) + ' · ' + volumes[i] + ' vehicles';
+      bar.setAttribute('aria-label', bar.title);
+      bar.style.setProperty('--volume', (100 * volumes[i] / (peak || 1)) + '%');
+      if (i && iv.period !== intervals[i-1].period) bar.className = 'period-start';
+      bar.onclick = () => goTo(i);
+      el('bars').append(bar);
+    });
+    const am = StatsPanel.peakHour(place,'AM'), pm = StatsPanel.peakHour(place,'PM');
+    const diff = am?.total && pm ? 100 * (pm.total - am.total) / am.total : null;
+    el('insights').textContent = 'Busiest 15 minutes · ' + span(busiest) + ' · ' + peak + ' vehicles'
+      + (diff === null ? '' : '   /   PM peak hour vs AM · ' + (diff > 0 ? '+' : '') + diff.toFixed(1) + '%');
+    const csv = [['Date','Period','Start','Approach','Right','Through','Left','U-turn','Crosswalk users']];
+    intervals.forEach(iv => iv.counts.forEach((row,k) => csv.push([place.countDate,iv.period,iv.start,place.approaches[k],...row])));
+    const download = document.createElement('a');
+    download.download = place.id + '.csv';
+    const contents = csv.map(row => row.map(x => '"' + String(x).replaceAll('"','""') + '"').join(',')).join('\r\n');
+    download.href = URL.createObjectURL(new Blob([contents], {type:'text/csv'}));
+    download.textContent = 'Download counts ↓ CSV';
+    el('insights').append(download);
+    for (const id of ['cars','people']) el(id).onchange = () => {
+      el('scene').toggleAttribute('data-hide-' + id, !el(id).checked);
+      renderer.draw(1);
+    };
+    el('expand').hidden = !document.fullscreenEnabled;
+    el('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el('intersection-view').requestFullscreen();
+    document.onfullscreenchange = () => {
+      el('expand').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      renderer.resize();
+      renderer.draw(1);
+    };
+    el('share').onclick = async () => {
+      const url = new URL(location.href);
+      url.searchParams.set('intersection',place.id);
+      url.searchParams.set('interval',sim.intervalIndex);
+      url.searchParams.set('at',Math.floor(sim.time));
+      url.searchParams.set('paused','1');
+      try {
+        await navigator.clipboard.writeText(url.href);
+        el('share').textContent = 'Copied!';
+        setTimeout(() => el('share').textContent = 'Copy link',1800);
+      } catch { window.prompt('Copy this link',url.href); }
+    };
     for (const period of periods) {
       const first = firstOf(period), last = intervals.map(i => i.period).lastIndexOf(period);
       const b = document.createElement('button');
@@ -2557,17 +3123,25 @@ function initExplorer() {
     back.className = 'back-to-map';
     nav.appendChild(back);
   }
-  if (nav) INTERSECTIONS.forEach(p => {
-    const a = document.createElement('a');
-    a.href = '?intersection=' + p.id;
-    a.textContent = p.name;
-    if (p.id === place.id) a.setAttribute('aria-current', 'page');
-    nav.appendChild(a);
-  });
+  if (nav) {
+    const select = document.createElement('select');
+    select.className = 'intersection-select';
+    select.setAttribute('aria-label', 'Choose intersection');
+    INTERSECTIONS.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p.id;
+      option.textContent = p.name;
+      option.selected = p.id === place.id;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', () => { location.search = '?intersection=' + select.value; });
+    nav.appendChild(select);
+  }
 
   writeNotes(); buildCycle(); buildControls(); setPlaying(playing);
   if (typeof StatsPanel !== 'undefined') StatsPanel.init(place);
-  if (showMap && typeof MapPicker !== 'undefined') MapPicker.init();
+  if (!showMap && typeof ComparePanel !== 'undefined') ComparePanel.init(place);
+
   if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
   let pending = 0;
