@@ -31,7 +31,7 @@ function initExplorer() {
   const showMap = !wanted && !query.has('interval') && !query.has('at');
   el('map-view').hidden = !showMap;
   el('intersection-view').hidden = showMap;
-  if (!showMap) document.title = place.name + ' | Halifax Intersection Operations Explorer';
+  if (!showMap) document.title = place.name + ' | Halifax Intersection Explorer';
   const intervals = place.intervals, lastInterval = intervals.length - 1;
   const clampInterval = i => Math.max(0, Math.min(lastInterval, Math.round(Number(i)) || 0));
   const firstOf = period => Math.max(0, intervals.findIndex(i => i.period === period));
