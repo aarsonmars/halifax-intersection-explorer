@@ -35,7 +35,7 @@ const CONFIG = {
     stopLineSetback: 1.2,                // crosswalk -> stop line
     medianNoseSetback: 0.9,              // stop line -> tip of the raised median
     upstreamLength: 150,                 // stop line -> where vehicles enter (off screen)
-    downstreamLength: 105,               // centre of box -> where vehicles leave (off screen)
+    downstreamLength: 165,               // centre of box -> where vehicles leave (off screen)
     rightTurnRadius: 6,
     leftTurnRadius: 12
   },
@@ -47,6 +47,18 @@ const CONFIG = {
     frontOverhang: 0.85,
     wheelbase: 2.7
   },
+
+  // HRM report column order. Lengths are schematic, compressed for long
+  // vehicles on tight corners. Acceleration and headway factors are estimates.
+  fleet: [
+    { type: 'motorcycle', length: 2.3, accel: 1.08, gap: 1 },
+    { type: 'car', length: 4.5, accel: 1, gap: 1 },
+    { type: 'goods', length: 5.1, accel: .93, gap: 1.04 },
+    { type: 'bus', length: 7.8, accel: .72, gap: 1.18 },
+    { type: 'truck', length: 6.4, accel: .78, gap: 1.12 },
+    { type: 'semi', length: 8.2, accel: .68, gap: 1.22 },
+    { type: 'bicycle', length: 1.9, accel: .55, gap: 1 }
+  ],
 
   // --- Driver model (Improved Intelligent Driver Model) ---------------------
   driver: {

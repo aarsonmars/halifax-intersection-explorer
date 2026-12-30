@@ -17,30 +17,60 @@ const Renderer = (function () {
     const ctx = canvas.getContext('2d');
     const background = document.createElement('canvas');
     const C = cfg.colours;
+    let zoom = 1;
     let sim = firstSim, scale = 1, dpr = 1, width = 0, height = 0;
 
     // --- Size and scale ----------------------------------------------------------
     function resize() {
       const cssWidth = canvas.clientWidth || canvas.parentElement.clientWidth || 900;
-      const compact = cssWidth < cfg.view.compactBelowPx;
-      const hw = compact ? cfg.view.compactHalfWidth : cfg.view.halfWidth;
-      const hh = compact ? cfg.view.compactHalfHeight : cfg.view.halfHeight;
+      // Fit the viewport without stretching the road geometry. Comparison
+      // canvases retain their own aspect ratio. Limit the view to mapped roads.
+      const ratio = canvas.id === 'scene' && canvas.clientHeight ? cssWidth / canvas.clientHeight : 0;
+      const compact = ratio ? ratio < 1.32 : cssWidth < cfg.view.compactBelowPx;
+      let hw = compact ? (sim.intersection.compactHalfWidth || cfg.view.compactHalfWidth) : cfg.view.halfWidth;
+      let hh = compact ? hw * cfg.view.compactHalfHeight / cfg.view.compactHalfWidth : cfg.view.halfHeight;
+      if (ratio) {
+        if (compact) hw = Math.min(70, Math.max(hw, hh * ratio));
+        else hw = Math.min(102, Math.max(67, hh * ratio));
+        hh = Math.min(64, Math.max(compact ? 44 : 43, hw / ratio));
+      }
       dpr = Math.min(3, window.devicePixelRatio || 1);
       width = Math.round(cssWidth * dpr);
       height = Math.round(cssWidth * hh / hw * dpr);
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       canvas.style.aspectRatio = hw + ' / ' + hh;
-      scale = width / (2 * hw);
+      scale = zoom * width / (2 * hw);
       background.width = width; background.height = height;
-      paintBackground(background.getContext('2d'), hw, hh, compact);
+      paintBackground(background.getContext('2d'), hw / zoom, hh / zoom, compact);
     }
-    const world = c => c.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+    function screen(c) {
+      c.setTransform(scale, 0, 0, scale, width / 2, height / 2);
+    }
+    function world(c) {
+      screen(c);
+      if (sim.layout.axes) c.transform(...sim.layout.axes, 0, 0);
+    }
+    function project(x, y) {
+      if (!sim.layout.axes) return { x, y };
+      const [a, b, c, d] = sim.layout.axes;
+      return { x: a * x + c * y, y: b * x + d * y };
+    }
+
+    // Bend the southern approach around a circular centreline. The local
+    // longitudinal coordinate is arc length and x is the lane offset.
+    function bendSouth(x, y) {
+      const curve = sim.intersection.southCurve;
+      if (!curve || y <= curve.start) return [x, y];
+      const angle = (y - curve.start) / curve.radius;
+      const radius = curve.radius + x;
+      return [radius * Math.cos(angle) - curve.radius, curve.start + radius * Math.sin(angle)];
+    }
 
     // --- Road outline ---------------------------------------------------------------
     // One closed shape for the whole junction. `grow` pushes the edge outward,
     // so the same outline draws the road (0) and the sidewalk behind it.
     function outline(c, grow) {
-      const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 140;
+      const V = sim.layout.roads.vertical, H = sim.layout.roads.horizontal, far = 170;
       const rc = cfg.road.curbRadius, r = Math.max(0.1, rc - grow);
       // Approach side of a leg: east on S, west on N, south on W, north on E.
       const vSide = (leg, sx) => (sx > 0) === (leg === 'S') ? 1 : -1;
@@ -54,7 +84,7 @@ const Renderer = (function () {
         const vLeg = sy < 0 ? 'N' : 'S', hLeg = sx > 0 ? 'E' : 'W';
         const cx = G.sideHalf(sim.layout, vLeg, vSide(vLeg, sx), 0) + rc;
         const cy = G.sideHalf(sim.layout, hLeg, hSide(hLeg, sy), 0) + rc, pts = [];
-        steps.filter(d => d > cy).forEach(d => pts.push([sx * vx(vLeg, sx, d), sy * d]));
+        steps.filter(d => d > cy).forEach(d => pts.push(bendSouth(sx * vx(vLeg, sx, d), sy * d)));
         for (let i = 0; i <= 14; i++) {
           const a = i / 14 * Math.PI / 2;
           pts.push([sx * (cx - r * Math.cos(a)), sy * (cy - r * Math.sin(a))]);
@@ -69,13 +99,39 @@ const Renderer = (function () {
     }
 
     // --- Background -------------------------------------------------------------------
-    function paintBackground(c, hw, hh, compact) {
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.fillStyle = C.ground;
-      c.fillRect(0, 0, width, height);
-      world(c);
-      c.lineJoin = 'round';
+    // North-up context is already in metres. Only the simulation layer
+    // needs the road-bearing transform.
+    function paintContext(c, map) {
+      c.save();
+      if (map.field) {
+        c.fillStyle = 'rgba(65,145,105,.16)';
+        c.fill(new Path2D(map.field));
+      }
+      c.fillStyle = 'rgba(144,175,204,.07)';
+      c.fill(new Path2D(map.parking));
+      c.lineCap = 'round';
+      for (const [key, width] of [['residential', 7], ['service', 4]]) {
+        if (!map[key]) continue;
+        c.strokeStyle = 'rgba(132,165,193,.11)';
+        c.lineWidth = width;
+        c.stroke(new Path2D(map[key]));
+      }
+      const buildings = new Path2D(map.buildings);
+      c.fillStyle = 'rgba(133,165,198,.11)';
+      c.fill(buildings);
+      c.lineWidth = 0.22;
+      c.strokeStyle = 'rgba(158,192,222,.18)';
+      c.stroke(buildings);
+      c.fillStyle = 'rgba(68,142,110,.15)';
+      for (const [x, y, radius] of map.canopy) {
+        c.beginPath();
+        c.arc(x, y, radius, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
 
+    function paintGrid(c, hw, hh) {
       // 10 m drawing grid: the schematic's own ruler.
       c.strokeStyle = 'rgba(120,160,200,.07)';
       c.lineWidth = 1 / scale * dpr;
@@ -83,7 +139,18 @@ const Renderer = (function () {
       for (let x = -Math.floor(hw / 10) * 10; x <= hw; x += 10) { c.moveTo(x, -hh); c.lineTo(x, hh); }
       for (let y = -Math.floor(hh / 10) * 10; y <= hh; y += 10) { c.moveTo(-hw, y); c.lineTo(hw, y); }
       c.stroke();
+    }
 
+    function paintBackground(c, hw, hh, compact) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = C.ground;
+      c.fillRect(0, 0, width, height);
+      screen(c);
+      c.lineJoin = 'round';
+      if (sim.intersection.contextMap) paintContext(c, sim.intersection.contextMap);
+      else paintGrid(c, hw, hh);
+
+      world(c);
       outline(c, cfg.road.sidewalkWidth); c.fillStyle = C.sidewalk; c.fill();
       outline(c, 0.18); c.fillStyle = C.curb; c.fill();
       outline(c, 0); c.fillStyle = C.road; c.fill();
@@ -92,14 +159,55 @@ const Renderer = (function () {
       outline(c, 0); c.clip();
       for (const leg in G.LEGS) paintLeg(c, leg);
       c.restore();
+      if (sim.layout.slip) paintSlip(c, sim.layout.slip);
+      screen(c);
       paintSignalCases(c);
-      paintLabels(c, hw, hh, compact);
+      if (zoom <= 1) paintLabels(c, hw, hh, compact);
+    }
+
+    function paintSlip(c, {cx, cy, radius, x, y}) {
+      const half = cfg.road.laneWidth / 2, inner = radius + half;
+      const right = cx + inner, top = cy - inner;
+      c.save();
+      c.setLineDash([]);
+      // Outer sidewalk and pavement follow the same arc as the simulation.
+      const arc = (r, width, colour) => {
+        c.beginPath();
+        c.arc(cx, cy, r, -Math.PI / 2, 0);
+        c.lineWidth = width; c.strokeStyle = colour; c.stroke();
+      };
+      arc(radius - half - 1.1, 2.4, C.sidewalk);
+      arc(radius - half, 0.45, C.curb);
+      arc(radius, half * 2, C.road);
+      arc(radius - half + 0.3, 0.14, C.markingSoft);
+
+      // Raised refuge between the bus lane and the southbound through lane.
+      c.beginPath();
+      c.moveTo(cx, top);
+      c.arcTo(right, top, right, cy, 3);
+      c.lineTo(right, cy);
+      c.arc(cx, cy, inner, 0, -Math.PI / 2, true);
+      c.closePath();
+      c.fillStyle = C.sidewalk; c.fill();
+      c.strokeStyle = C.curb; c.lineWidth = 0.32; c.stroke();
+
+      c.translate(x, y);
+      c.rotate(Math.PI / 4);
+      c.fillStyle = C.marking;
+      for (let i = -2; i <= 2; i++) c.fillRect(-1.5, i * 0.75 - 0.2, 3, 0.4);
+      for (let i = -1; i <= 1; i++) {
+        c.beginPath();
+        c.moveTo(-3, i - 0.38); c.lineTo(-3, i + 0.38); c.lineTo(-3.85, i);
+        c.fill();
+      }
+      c.restore();
     }
 
     // Local frame of a leg: `d` metres out from the centre of the box, `o` metres
     // to the right of an approaching driver.
     function frame(leg) {
       const A = G.APPROACHES[G.LEGS[leg].entering];
+      if (leg === 'S' && sim.intersection.southCurve) return (d, o) => bendSouth(o, d);
       return (d, o) => [-A.u[0] * d + A.r[0] * o, -A.u[1] * d + A.r[1] * o];
     }
     function strokeAlong(c, at, offset, d0, d1) {
@@ -109,7 +217,7 @@ const Renderer = (function () {
     }
 
     function paintLeg(c, leg) {
-      const roadAll = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 130;
+      const roadAll = sim.layout.roads[G.LEGS[leg].road], at = frame(leg), lw = cfg.road.laneWidth, far = 170;
       const road = roadAll.directions[G.LEGS[leg].entering];       // approach section
       const leaving = roadAll.directions[G.LEGS[leg].leaving];     // receiving section
       const lane = k => d => G.laneOffset(road, k, d);
@@ -117,6 +225,17 @@ const Renderer = (function () {
       // Edge lines
       c.lineWidth = 0.12; c.strokeStyle = C.markingSoft; c.setLineDash([]);
       for (const side of [1, -1]) strokeAlong(c, at, d => side * (G.sideHalf(sim.layout, leg, side, d) - 0.35), roadAll.stop, far);
+
+      if (roadAll.bikeLaneWidth) {
+        for (const side of [1, -1]) {
+          const edge = d => side * (G.sideHalf(sim.layout, leg, side, d) - roadAll.bikeLaneWidth);
+          c.lineWidth = roadAll.bikeLaneWidth;
+          c.strokeStyle = 'rgba(45,212,154,.19)';
+          strokeAlong(c, at, d => edge(d) + side * roadAll.bikeLaneWidth / 2, roadAll.crosswalkOut, far);
+          c.lineWidth = 0.15; c.strokeStyle = C.marking;
+          strokeAlong(c, at, edge, roadAll.crosswalkOut, far);
+        }
+      }
 
       // Lane lines between same-direction lanes
       c.lineWidth = 0.15; c.strokeStyle = C.marking;
@@ -154,9 +273,10 @@ const Renderer = (function () {
         for (const e of [-0.17, 0.17]) strokeAlong(c, at, d => centre(d) + e, roadAll.stop, far);
       }
 
+      const bypass = leg === 'W' && sim.layout.slip;
       // Stop line, approach side only
       const inner = road.hasBay ? road.bayNear - lw / 2 : road.near[0] - lw / 2;
-      quad(c, at, roadAll.stop - 0.42, roadAll.stop, inner + 0.25, road.halfNear - 0.25, C.marking);
+      quad(c, at, roadAll.stop - 0.42, roadAll.stop, inner + 0.25, road.halfNear - (bypass ? lw : 0) - 0.25, C.marking);
       paintZebra(c, leg, C.zebra);
 
       // Lane-use arrows (diamond marking in a bus lane instead)
@@ -164,6 +284,10 @@ const Renderer = (function () {
       for (const back of spots) {
         road.bayOffsets.forEach(o => paintArrow(c, at, roadAll.stop + back, o, 'L'));
         road.throughTokens.forEach((t, k) => {
+          if (bypass && t === 'R') {
+            if (back === spots[0]) paintArrow(c, at, -bypass.cx + 6, road.near[k], t);
+            return;
+          }
           if (t === 'BUS') paintDiamond(c, at, roadAll.stop + back, road.near[k]);
           else paintArrow(c, at, roadAll.stop + back, road.near[k], t);
         });
@@ -181,13 +305,14 @@ const Renderer = (function () {
     function paintZebra(c, leg, fill) {
       const cw = sim.layout.crosswalks[leg], at = frame(leg);
       const bar = 0.5, pitch = 1.1, n = Math.floor((cw.half * 2 + 2) / pitch / 2);
-      for (let i = -n; i <= n; i++) quad(c, at, cw.inner, cw.outer, i * pitch - bar / 2, i * pitch + bar / 2, fill);
+      const first = sim.layout.slip && leg === 'S' ? Math.ceil((sim.layout.slip.cx + sim.layout.slip.radius + cfg.road.laneWidth / 2) / pitch) : -n;
+      for (let i = first; i <= n; i++) quad(c, at, cw.inner, cw.outer, i * pitch - bar / 2, i * pitch + bar / 2, fill);
     }
 
     // Raised median: full width upstream, narrowing to a separator beside the
     // bay, with a rounded nose set back behind the stop line.
     function paintMedian(c, roadAll, road, at) {
-      const lw = cfg.road.laneWidth, half = roadAll.medianWidth / 2, far = 130;
+      const lw = cfg.road.laneWidth, half = roadAll.medianWidth / 2, far = 170;
       const nose = roadAll.stop + cfg.road.medianNoseSetback;
       const left = -half + 0.2;                                // exit side
       const right = d => (road.hasBay ? road.bayNear - lw / 2 + (half - (road.bayNear - lw / 2)) * G.flare(road, d) : half) - 0.2;
@@ -199,6 +324,9 @@ const Renderer = (function () {
       }
       for (let d = Math.ceil(nose + r); d <= far; d += 1) pts.push(at(d, right(d)));
       pts.push(at(far, left));
+      if (sim.intersection.southCurve) {
+        for (let d = far - 1; d > nose + r; d--) pts.push(at(d, left));
+      }
       c.beginPath();
       pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
       c.closePath();
@@ -255,12 +383,25 @@ const Renderer = (function () {
       const size = compact ? 11 : 13;
       c.font = '600 ' + px(size) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       c.textBaseline = 'middle';
+      const bottomCentre = sim.intersection.southCurve ? -hw * 0.28 : 0;
+      const northwest = sim.layout.axes && sim.layout.axes[2] > 0;
       // Pills hug the canvas edge, outside the road and clear of the signal heads.
       const pill = (text, across, turned) => {
         const w = c.measureText(text).width + px(20), h = px(size + 13), inset = w / 2 + px(14);
         c.save();
-        if (turned) c.translate(across, -hh + inset); else c.translate(hw - inset, across);
-        if (turned) c.rotate(-Math.PI / 2);
+        if (northwest && (compact || width / dpr < 890)) {
+          c.translate(turned ? 0 : bottomCentre, turned ? -hh + px(21) : hh - px(46));
+        } else if (sim.layout.axes) {
+          const [a, b, u, v] = sim.layout.axes;
+          const angle = turned ? Math.atan2(-v, -u) : Math.atan2(b, a);
+          c.rotate(angle);
+          if (northwest) c.translate(turned ? hh * 0.67 : hw * 0.51, turned ? across : -across);
+          else c.translate(turned ? hh * 0.68 : -hw * 0.62, turned || compact ? -across : across);
+          if (Math.cos(angle) < 0) c.rotate(Math.PI);
+        } else {
+          if (turned) c.translate(across, -hh + inset); else c.translate(hw - inset, across);
+          if (turned) c.rotate(-Math.PI / 2);
+        }
         c.fillStyle = '#10283e'; c.strokeStyle = 'rgba(150,185,220,.35)'; c.lineWidth = px(1);
         c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); c.stroke();
         c.fillStyle = '#dbe8f5'; c.textAlign = 'center';
@@ -271,8 +412,10 @@ const Renderer = (function () {
       pill(compact ? V.shortName : V.name, V.halfNear + side + gap, true);
       pill(compact ? H.shortName : H.name, H.halfNear + side + gap, false);
 
-      // North arrow and scale bar, bottom left
-      const x0 = -hw + px(16), y0 = hh - px(18), bar = compact ? 10 : 20;
+      // Keep the scale and north arrow clear of diagonal roads.
+      if (canvas.id === 'scene' && canvas.clientHeight < 265) return;
+      const bar = compact ? 10 : 20, y0 = hh - px(18);
+      const x0 = northwest ? bottomCentre - bar / 2 : compact && sim.layout.axes ? hw - bar - px(57) : -hw + px(16);
       c.strokeStyle = 'rgba(219,232,245,.7)'; c.fillStyle = 'rgba(219,232,245,.8)'; c.lineWidth = px(1.5);
       c.beginPath();
       c.moveTo(x0, y0 - px(4)); c.lineTo(x0, y0); c.lineTo(x0 + bar, y0); c.lineTo(x0 + bar, y0 - px(4));
@@ -280,7 +423,7 @@ const Renderer = (function () {
       c.font = '500 ' + px(11) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       c.textAlign = 'left';
       c.fillText(bar + ' m', x0 + bar + px(7), y0 - px(2));
-      const nx = x0 + px(6), ny = y0 - px(28);
+      const nx = northwest ? x0 - px(30) : x0 + px(6), ny = northwest ? y0 : y0 - px(28);
       c.beginPath(); c.moveTo(nx, ny - px(13)); c.lineTo(nx + px(5), ny); c.lineTo(nx, ny - px(3)); c.lineTo(nx - px(5), ny); c.closePath(); c.fill();
       c.fillText('N', nx + px(10), ny - px(6));
     }
@@ -289,10 +432,11 @@ const Renderer = (function () {
     // One head per approach, on the far right-hand corner as the driver sees it.
     const LENS = 0.82, STEP = 1.95;
     function headPosition(key) {
+      if (sim.layout.slip && key === 'SB') return project(-40, 19);
       const A = G.APPROACHES[key], road = sim.layout.roads[A.road];
       const cross = sim.layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
       const along = cross.halfNear + cfg.road.curbRadius + 3.4, off = G.legHalfNear(sim.layout, A.leg) + cfg.road.curbRadius + 3.4;
-      return { x: A.u[0] * along + A.r[0] * off, y: A.u[1] * along + A.r[1] * off };
+      return project(A.u[0] * along + A.r[0] * off, A.u[1] * along + A.r[1] * off);
     }
     const hasLeftHead = key => sim.signal.phases.some(p => p.go.includes(key + '.L'));
 
@@ -321,6 +465,7 @@ const Renderer = (function () {
     }
 
     function drawSignals() {
+      screen(ctx);
       for (const key of sim.intersection.approachKeys) {
         const p = headPosition(key), left = hasLeftHead(key), x = p.x + (left ? STEP / 2 : 0);
         const s = sim.signalState(key + '.T');
@@ -334,6 +479,7 @@ const Renderer = (function () {
           lens(lx, p.y + STEP, C.signalGreen, l === 'green', true);
         }
       }
+      world(ctx);
       // A coloured bar at each stop line repeats the state lane by lane.
       for (const leg in G.LEGS) {
         const key = G.LEGS[leg].entering, roadAll = sim.layout.roads[G.LEGS[leg].road], road = roadAll.directions[key], at = frame(leg);
@@ -347,7 +493,10 @@ const Renderer = (function () {
         road.bayOffsets.forEach(o => bar(o, sim.signalState(key + '.L')));
         // Right-only lane bar repeats the right-turn state, not through.
         // A bus lane bar repeats the through state (it runs with through).
-        road.throughTokens.forEach((t, k) => bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T'))));
+        road.throughTokens.forEach((t, k) => {
+          if (sim.layout.slip && leg === 'W' && t === 'R') return;
+          bar(road.near[k], sim.signalState(key + (t === 'R' ? '.R' : '.T')));
+        });
       }
     }
 
@@ -355,10 +504,36 @@ const Renderer = (function () {
     // Local axes: x forward, y to the driver's right, origin at the body centre.
     function drawCar(v, blend) {
       const s = v.prevS + (v.s - v.prevS) * blend;
-      const p = G.carPose(v.path, s, cfg);
+      let p = G.vehiclePose(v, s, cfg);
+      if (sim.layout.axes) {
+        const curve = sim.intersection.southCurve;
+        if (curve && p.y > curve.start) {
+          const angle = (p.y - curve.start) / curve.radius;
+          const [x, y] = bendSouth(p.x, p.y);
+          p = { x, y, heading: p.heading + angle };
+        }
+        // Project the tangent separately to keep vehicle bodies rigid.
+        const tangent = project(Math.cos(p.heading), Math.sin(p.heading));
+        p = project(p.x, p.y);
+        p.heading = Math.atan2(tangent.y, tangent.x);
+      }
       const reach = Math.max(width, height) / 2 / scale + 6;
       if (Math.abs(p.x) > reach || Math.abs(p.y) > reach) return;
-      const L = cfg.car.length / 2, W = cfg.car.width / 2;
+      const L = v.length / 2, W = cfg.car.width / 2;
+      const stripe = v.path.movement === 'L' ? C.left : v.path.movement === 'R' ? C.right : C.through;
+      if (v.type === 'motorcycle' || v.type === 'bicycle') {
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.heading);
+        ctx.fillStyle = '#091321';
+        ctx.fillRect(-L, -.15, 2 * L, .3);
+        ctx.fillStyle = stripe;
+        const r = v.type === 'bicycle' ? .33 : .46;
+        ctx.beginPath(); ctx.roundRect(-L + .2, -r, 2 * L - .4, r * 2, .3); ctx.fill();
+        ctx.fillStyle = '#f4f7fc';
+        ctx.beginPath(); ctx.arc(.16, 0, .27, 0, 2 * Math.PI); ctx.fill();
+        ctx.restore();
+        return;
+      }
 
       ctx.save();
       ctx.translate(p.x + 0.12, p.y + 0.22); ctx.rotate(p.heading);
@@ -371,23 +546,49 @@ const Renderer = (function () {
 
       // Tyres sit just inside the overall width
       ctx.fillStyle = '#0a121b';
-      for (const x of [L - cfg.car.frontOverhang, L - cfg.car.frontOverhang - cfg.car.wheelbase]) {
+      for (const x of [L - cfg.car.frontOverhang, -L + cfg.car.length - cfg.car.frontOverhang - cfg.car.wheelbase]) {
         ctx.fillRect(x - 0.34, -W, 0.68, 0.2); ctx.fillRect(x - 0.34, W - 0.2, 0.68, 0.2);
       }
       // Body
       ctx.fillStyle = C.bodies[v.body];
       ctx.beginPath(); ctx.roundRect(-L, -W + 0.06, 2 * L, 2 * W - 0.12, [0.38, 0.62, 0.62, 0.38]); ctx.fill();
-      // Glasshouse, then the roof on top of it
-      ctx.fillStyle = C.glass;
-      ctx.beginPath();
-      ctx.moveTo(1.02, -0.56); ctx.quadraticCurveTo(1.22, 0, 1.02, 0.56);
-      ctx.lineTo(0.45, 0.72); ctx.lineTo(-1.3, 0.72); ctx.lineTo(-1.72, 0.56); ctx.lineTo(-1.72, -0.56); ctx.lineTo(-1.3, -0.72); ctx.lineTo(0.45, -0.72);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = C.bodies[v.body];
-      ctx.beginPath(); ctx.roundRect(-1.24, -0.6, 1.62, 1.2, 0.2); ctx.fill();
-      // Movement stripe along the roof
-      ctx.fillStyle = v.path.movement === 'L' ? C.left : v.path.movement === 'R' ? C.right : C.through;
-      ctx.beginPath(); ctx.roundRect(-1.24, -0.33, 1.62, 0.66, 0.12); ctx.fill();
+      if (v.type !== 'car') {
+        const bus = v.type === 'bus', van = v.type === 'goods';
+        ctx.fillStyle = bus ? '#64a8d6' : van ? '#dae2e7' : '#e8e5d9';
+        ctx.beginPath(); ctx.roundRect(-L + .04, -.83, 2 * L - .08, 1.66, .2); ctx.fill();
+        ctx.fillStyle = C.glass;
+        ctx.fillRect(L - .78, -.73, .5, 1.46);
+        if (bus) {
+          for (let x = -L + .3; x < L - 1; x += .84) {
+            ctx.fillRect(x, -.81, .65, .22);
+            ctx.fillRect(x, .59, .65, .22);
+          }
+          ctx.fillStyle = '#cee8f3';
+          ctx.fillRect(-L + .35, -.45, 1, .9);
+        } else if (van && v.id % 2) {
+          ctx.fillStyle = '#596c7c';
+          ctx.fillRect(-L + .2, -.66, 2.1, 1.32);
+        } else if (!van) {
+          ctx.fillRect(L - 1.7, -.83, v.type === 'semi' ? .55 : .2, 1.66);
+          ctx.fillStyle = '#a2b1be';
+          for (let x = -L + .2; x < L - 2; x += .55) ctx.fillRect(x, -.65, .08, 1.3);
+        }
+        ctx.fillStyle = stripe;
+        ctx.fillRect(-1.1, -.28, 2.1, .56);
+      } else {
+        // Glasshouse, then the roof on top of it
+        ctx.fillStyle = C.glass;
+        ctx.beginPath();
+        ctx.moveTo(1.02, -0.56); ctx.quadraticCurveTo(1.22, 0, 1.02, 0.56);
+        ctx.lineTo(0.45, 0.72); ctx.lineTo(-1.3, 0.72); ctx.lineTo(-1.72, 0.56); ctx.lineTo(-1.72, -0.56); ctx.lineTo(-1.3, -0.72); ctx.lineTo(0.45, -0.72);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = C.bodies[v.body];
+        ctx.beginPath(); ctx.roundRect(-1.24, -0.6, 1.62, 1.2, 0.2); ctx.fill();
+        // Movement stripe along the roof
+        if (v.id % 3 === 0) ctx.fillRect(-1.62, -.63, 1.96, 1.26);
+        ctx.fillStyle = stripe;
+        ctx.beginPath(); ctx.roundRect(-1.24, -0.33, 1.62, 0.66, 0.12); ctx.fill();
+      }
 
       // Lights
       ctx.fillStyle = C.headlight;
@@ -400,8 +601,9 @@ const Renderer = (function () {
       ctx.fillRect(-L + 0.02, -W + 0.14, 0.24, 0.46); ctx.fillRect(-L + 0.02, W - 0.6, 0.24, 0.46);
 
       const m = v.path.movement;
-      if (m !== 'T' && s > v.path.stopS - 45 && s < v.path.stopS + 26 && (sim.clock * 1.5 + v.reaction) % 1 < 0.55) {
-        const y = m === 'L' ? -W + 0.1 : W - 0.1;
+      if ((v.change || (m !== 'T' && s > v.path.stopS - 45 && s < v.path.stopS + 26)) && (sim.clock * 1.5 + v.reaction) % 1 < 0.55) {
+        const left = v.change ? v.change.to.entryLane < v.path.entryLane : m === 'L';
+        const y = left ? -W + 0.1 : W - 0.1;
         ctx.fillStyle = 'rgba(255,176,32,.35)';
         for (const x of [L - 0.35, -L + 0.4]) { ctx.beginPath(); ctx.arc(x, y, 0.55, 0, 7); ctx.fill(); }
         ctx.fillStyle = C.indicator;
@@ -413,7 +615,8 @@ const Renderer = (function () {
     function drawPedestrians(blend) {
       const r = cfg.pedestrian.radius;
       for (const p of sim.pedestrians) {
-        const q = sim.pedestrianPosition(p, blend);
+        const pos = sim.pedestrianPosition(p, blend);
+        const q = project(...bendSouth(pos.x, pos.y));
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = 'rgba(2,8,16,.45)';
         ctx.beginPath(); ctx.arc(q.x + 0.1, q.y + 0.16, r + 0.08, 0, 7); ctx.fill();
@@ -424,23 +627,49 @@ const Renderer = (function () {
     }
 
     // --- Frame ----------------------------------------------------------------------------------------
+    function drawHeat() {
+      ctx.save();
+      ctx.lineWidth = cfg.road.laneWidth - .55;
+      const colours = ['#31d799', '#ffda55', '#ff932e', '#ff4848', '#cf2049'];
+      for (const cell of sim.heat) {
+        if (!cell.occupied) continue;
+        const occupancy = cell.occupied / cell.speeds.length;
+        const score = cell.loss / cell.occupied * (.55 + .45 * occupancy);
+        const band = score < .25 ? 0 : score < .45 ? 1 : score < .63 ? 2 : score < .85 ? 3 : 4;
+        ctx.strokeStyle = colours[band];
+        ctx.globalAlpha = .16 + .54 * Math.sqrt(occupancy);
+        ctx.beginPath();
+        ctx.moveTo(...bendSouth(cell.start.x, cell.start.y));
+        ctx.lineTo(...bendSouth(cell.end.x, cell.end.y));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function draw(blend) {
       if (!width) resize();
       if (blend === undefined) blend = 1;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(background, 0, 0);
       world(ctx);
+      if (canvas.hasAttribute('data-heat')) drawHeat();
       // A crosswalk brightens while people may be on it.
       for (const leg in G.LEGS) {
         if (sim.walkState(leg) === 'dont') continue;
         ctx.save(); outline(ctx, 0); ctx.clip(); paintZebra(ctx, leg, 'rgba(238,246,255,.55)'); ctx.restore();
       }
       drawSignals();
+      screen(ctx);
       if (!canvas.hasAttribute("data-hide-cars")) for (const v of sim.vehicles) drawCar(v, blend);
       if (!canvas.hasAttribute("data-hide-people")) drawPedestrians(blend);
     }
 
-    return { resize, draw, setSimulation(next) { sim = next; resize(); } };
+    function setZoom(factor) {
+      zoom = factor;
+      resize();
+      draw(1);
+    }
+    return { resize, draw, setZoom, setSimulation(next) { sim = next; resize(); } };
   }
 
   return { create };

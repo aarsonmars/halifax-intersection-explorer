@@ -86,12 +86,13 @@ const Simulation = (function () {
   function create(intersection, cfg, options) {
     options = options || {};
     const layout = Geometry.buildLayout(intersection, cfg);
-    const DS = Geometry.DS, L = cfg.car.length, D = cfg.driver, R = cfg.rules;
+    const DS = Geometry.DS, D = cfg.driver, R = cfg.rules;
     const bodyReach = cfg.car.width + 0.25;                    // centreline distance at which bodies touch
     const signal = createSignal(intersection.signalPlan, cfg, layout);
     let dt = cfg.sim.dt;                                       // the hidden run-in uses a coarser step
     const seed = options.seed === undefined ? cfg.sim.seed : options.seed;
     let random = makeRandom(seed);
+    let nextLaneCheck = 0;
     let nextId = 1, now = signal.at(0);
 
     // --- Per-path decision points ("gates") -------------------------------------
@@ -105,7 +106,7 @@ const Simulation = (function () {
       // Wait in the box only if the tail clears the crosswalk; in a smaller box,
       // hold at the stop line until the whole turn is clear.
       // Either way there is a second look before crossing the oncoming lane.
-      p.holdAtLine = !(p.waitS && p.crossings.length && p.waitS - L > p.crossings[0].s1);
+      p.waitRoom = p.waitS && p.crossings.length ? p.waitS - p.crossings[0].s1 : 0;
       if (permissive.has(p.key) && p.waitS) p.gates.push({ type: 'wait', s: p.waitS });
       p.turnSpeed = p.movement === 'T' ? layout.roads[Geometry.APPROACHES[p.approach].road].speed : Math.min.apply(null, p.speedLimit);
       // For every other path: the stretch of it on which a body would be in our way.
@@ -122,7 +123,7 @@ const Simulation = (function () {
       layout, signal, intersection,
       vehicles: [], pedestrians: [],
       intervalIndex: 0, time: 0, clock: 0,
-      spawned: {}, held: 0, events: { overrun: 0, hardBrake: 0 }
+      spawned: {}, held: 0, events: { overrun: 0, hardBrake: 0, laneChanges: 0 }
     };
     let arrivals = [], arrivalAt = 0, walkers = [], walkerAt = 0;
     const byApproach = { NB: [], SB: [], EB: [], WB: [] }, inBox = [];
@@ -133,6 +134,36 @@ const Simulation = (function () {
     // arrival time within its interval, so totals are exact and the spacing is ours.
     // U-turns (column 4) are not drawn: see README.
     const MOVES = [['R', 0], ['T', 1], ['L', 2]];
+    // Sample separately so class assignment never consumes arrival randomness.
+    // For classified peak hours shuffle each movement once, then slice the
+    // same deck at the cumulative 15-minute volume boundaries.
+    function classes(index, a, col, count, warmup) {
+      const mix = intersection.vehicleMix, row = intersection.intervals[index];
+      if (!mix) return Array(count).fill(1);
+      const key = intersection.approachKeys[a] + '.' + MOVES[col][0];
+      const hour = row.start.slice(0, 2);
+      const exact = !warmup && mix[hour]?.[key];
+      const weights = exact || mix.daily?.[key] || mix.totals;
+      const total = weights.reduce((s, n) => s + n, 0);
+      const rng = makeRandom(seed + 12347 * (a * 3 + col + 1) + (exact ? Number(hour) : index * 37) + (warmup ? 557 : 0));
+      if (exact) {
+        const deck = weights.flatMap((n, k) => Array(n).fill(k));
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        let offset = 0;
+        for (let i = index - 1; i >= 0 && intersection.intervals[i].start.startsWith(hour); i--)
+          offset += intersection.intervals[i].counts[a][col];
+        if (offset + count > deck.length) throw new Error('Class totals do not cover ' + hour + ' ' + key);
+        return deck.slice(offset, offset + count);
+      }
+      return Array.from({length: count}, () => {
+        let draw = rng() * total;
+        const k = weights.findIndex(n => (draw -= n) < 0);
+        return k < 0 ? 1 : k;
+      });
+    }
     function schedule(index, from, to) {
       const row = intersection.intervals[index];
       const share = (to - from) / cfg.sim.intervalSeconds, cars = [], people = [];
@@ -140,7 +171,9 @@ const Simulation = (function () {
       row.counts.forEach((c, a) => {
         const key = intersection.approachKeys[a];
         for (const [m, col] of MOVES) {
-          for (let i = howMany(c[col]); i > 0; i--) cars.push({ t: from + random() * (to - from), approach: key, movement: m });
+          const count = howMany(c[col]);
+          const types = classes(index, a, col, count, from < 0);
+          for (let i = 0; i < count; i++) cars.push({ kind: types[i], t: from + random() * (to - from), approach: key, movement: m });
         }
         const leg = Geometry.APPROACHES[key].leg;
         for (let i = howMany(c[4]); i > 0; i--) people.push({ t: from + random() * (to - from), leg, dir: random() < 0.5 ? 1 : -1 });
@@ -149,15 +182,17 @@ const Simulation = (function () {
       return { cars: cars.sort(byTime), people: people.sort(byTime) };
     }
 
-    function choosePath(approach, movement) {
-      const options = layout.pathsByKey[approach + '.' + movement];
+    function choosePath(approach, movement, kind) {
+      let options = layout.pathsByKey[approach + '.' + movement];
       if (!options) return null;
+      if (options.some(p => p.busOnly)) options = options.filter(p => p.busOnly === (cfg.fleet[kind].type === 'bus'));
       if (options.length === 1) return options[0];
-      // Through drivers pick the shorter lane.
+      // At the entry drivers can distinguish a long queue, but a difference
+      // of a couple of vehicles is hard to judge from 150 metres away.
       const load = p => sim.vehicles.filter(v => v.path.approach === approach && v.path.upstreamLane === p.upstreamLane && v.s < p.stopS).length
         + (waitingToEnter[approach + p.upstreamLane] || []).length;
       const loads = options.map(load), best = Math.min.apply(null, loads);
-      const ties = options.filter((_, i) => loads[i] === best);
+      const ties = options.filter((_, i) => loads[i] <= best + (movement === 'T' ? 2 : 0));
       return ties[Math.floor(random() * ties.length)];
     }
 
@@ -165,24 +200,31 @@ const Simulation = (function () {
     function tryEnter(laneKey) {
       const queue = waitingToEnter[laneKey];
       if (!queue || !queue.length) return;
-      const item = queue[0], path = item.path;
+      const item = queue[0], path = item.path, profile = cfg.fleet[item.kind];
+      const length = profile.length;
       let rear = Infinity, lead = null;
       for (const v of sim.vehicles) {
-        if (v.path.approach === path.approach && v.path.upstreamLane === path.upstreamLane && v.s - L < rear) { rear = v.s - L; lead = v; }
+        if (v.path.approach === path.approach && v.path.upstreamLane === path.upstreamLane && v.s - v.length < rear) { rear = v.s - v.length; lead = v; }
       }
       const factor = 1 + (random() * 2 - 1) * D.speedVariation;
-      let v0 = path.speedLimit[0] * factor;
+      const cruise = profile.type === 'bicycle' ? 5.4 : Infinity;
+      let v0 = Math.min(cruise, path.speedLimit[0] * factor);
       if (lead) {
-        const gap = rear - L;
+        const gap = rear - length;
         if (gap < D.stoppedGap + 1) return;
         // Arrive already driving sensibly: no faster than would need gentle braking.
         while (v0 > 1 && follow(v0, v0 + 0.01, gap, lead.v) < -1) v0 -= 0.25;
       }
       queue.shift();
       const veh = {
-        id: nextId++, path, s: L, prevS: L, v: v0, a: 0,
+        id: nextId++, path, s: length, prevS: length, length, type: profile.type, v: v0, a: 0,
         gate: 0, stopped: false, stoppedFor: 0, moveTimer: 0, stoppedAtLine: false,
-        factor, reaction: D.reactionMin + random() * (D.reactionMax - D.reactionMin),
+        cruise, arrival: item.arrival, factor,
+        accel: D.maxAccel * profile.accel * factor,
+        headway: D.timeHeadway * profile.gap / factor,
+        gap: D.stoppedGap / factor,
+        decel: D.comfortDecel * (2 - factor),
+        reaction: D.reactionMin + random() * (D.reactionMax - D.reactionMin),
         body: Math.floor(random() * cfg.colours.bodies.length),
         braking: false, counted: item.counted, bornAt: sim.clock
       };
@@ -213,7 +255,22 @@ const Simulation = (function () {
       const start = { q: -item.dir * (curb + 0.75 + row * 0.95), c };
       const end = { q: item.dir * (curb + 0.75), c };
       const inbound = outer(-item.dir).reverse().concat([start]), outbound = [end].concat(outer(item.dir));
+      // Both south-west sidewalk connections pass through the refuge.
+      // Keep one walker (and one count) across both stages of the trip.
+      const islandSide = item.leg === 'W' ? 1 : item.leg === 'S' ? -1 : 0;
+      const viaSlip = layout.slip && islandSide;
+      if (viaSlip) {
+        const point = offset => {
+          const x = layout.slip.x - offset * Math.SQRT1_2;
+          const y = layout.slip.y + offset * Math.SQRT1_2;
+          return item.leg === 'W' ? {q: y, c: -x} : {q: x, c: y};
+        };
+        const route = [point(-3.3), point(3.3), point(5)];
+        if (item.dir === islandSide) outbound.splice(1, 2, ...route);
+        else inbound.splice(0, 2, ...route.reverse());
+      }
       sim.pedestrians.push({
+        slipStage: viaSlip ? (item.dir === islandSide ? 'leave' : 'arrive') : null,
         id: nextId++, leg: item.leg, dir: item.dir, c, curb, state: 'arrive', pause: 0.15 + random() * 0.8,
         speed: P.speedMin + random() * (P.speedMax - P.speedMin),
         inbound, outbound, leg_i: 0, d: 0, q: inbound[0].q, cNow: inbound[0].c, alpha: 0, counted: item.counted
@@ -240,8 +297,8 @@ const Simulation = (function () {
       const vmax = Math.max(2, v.path.turnSpeed * 0.95);
       const start = startLag(v);
       for (const z of v.path.crossings) {
-        if (z.s1 + L < v.s) continue;
-        const t1 = start + travelTime(z.s0 - v.s, v.v, vmax), t2 = start + travelTime(z.s1 + L - v.s, v.v, vmax);
+        if (z.s1 + v.length < v.s) continue;
+        const t1 = start + travelTime(z.s0 - v.s, v.v, vmax), t2 = start + travelTime(z.s1 + v.length - v.s, v.v, vmax);
         for (const p of sim.pedestrians) {
           if (p.leg !== z.leg || !mayWalk(p)) continue;
           const w = walkerWindow(p, z);
@@ -284,7 +341,7 @@ const Simulation = (function () {
           const mine = v.path.crossings[v.path.crossings.length - 1], theirs = o.path.crossings[o.path.crossings.length - 1];
           z = { p0: v.path.waitS + 3, p1: mine.s1, q0: o.path.stopS + 2, q1: theirs.s0 };
         }
-        if (o.s - L > z.q1) continue;
+        if (o.s - o.length > z.q1) continue;
         let delay = delayBeforeGoing(o);
         if (delay === Infinity) continue;
         if (stuckBehindLeft(o)) delay += 2.5;                  // they can move only after that car has gone
@@ -297,10 +354,10 @@ const Simulation = (function () {
         const p1 = z.merge ? Math.min(z.p1, z.p0 + 12) : z.p1;
         const q1 = z.merge ? Math.min(z.q1, z.q0 + 12) : z.q1;
         const myIn = start + travelTime(z.p0 - v.s, v.v, v.path.turnSpeed);
-        const myOut = start + travelTime(p1 + L - v.s, v.v, v.path.turnSpeed);
+        const myOut = start + travelTime(p1 + v.length - v.s, v.v, v.path.turnSpeed);
         // Assume the oncoming driver is on the quick side of normal.
         const theirIn = delay + travelTime(z.q0 - o.s, o.v, Math.max(o.v, vo * 1.05));
-        const theirOut = delay + travelTime(q1 + L - o.s, o.v, vo);
+        const theirOut = delay + travelTime(q1 + o.length - o.s, o.v, vo);
         if (theirIn > myOut + R.leftGapBuffer || theirOut + 0.3 < myIn) continue;
         return false;
       }
@@ -313,7 +370,7 @@ const Simulation = (function () {
         if (o.path.approach === v.path.approach) continue;
         const z = layout.zones[v.path.index][o.path.index];
         if (!z) continue;
-        const rear = o.s - L;
+        const rear = o.s - o.length;
         if (z.merge ? rear > z.q0 + 3 && o.v > 3 : rear > z.q1) continue;
         const theirIn = delayBeforeGoing(o) + travelTime(z.q0 - o.s, o.v, Math.max(2, o.path.turnSpeed));
         if (theirIn < R.rightOnRedGap) return false;
@@ -335,17 +392,20 @@ const Simulation = (function () {
       for (const o of sim.vehicles) {
         if (o === v || o.v > 1 || o.s < o.path.stopS) continue;
         const rear = projectedRear(p, o);
-        if (rear !== null && rear.s > last.s0 && rear.s < last.s1 + L + D.stoppedGap + 1) return false;
+        if (rear !== null && rear.s > last.s0 && rear.s < last.s1 + v.length + v.gap + 1) return false;
       }
       return true;
     }
 
     // --- Is this gate open for this driver right now? --------------------------------------------
     function gateOpen(v, gate) {
+      if (v.path.slip) {
+        return !sim.pedestrians.some(p => p.state === p.slipStage && p.leg_i === 1);
+      }
       const state = signal.state(now, v.path.key);
       if (gate.type === 'wait') return leftGapOpen(v) && crosswalksClear(v);
       if (state === 'yield') {
-        return boxSlotFree(v) && exitHasRoom(v) && (!v.path.holdAtLine || (leftGapOpen(v) && crosswalksClear(v)));
+        return boxSlotFree(v) && exitHasRoom(v) && (v.path.waitRoom > v.length || (leftGapOpen(v) && crosswalksClear(v)));
       }
       if (state === 'green') return crosswalksClear(v) && exitHasRoom(v);
       if (state === 'amber') return false;                     // not committed yet, so stop
@@ -355,14 +415,14 @@ const Simulation = (function () {
     // --- Seeing what is ahead ------------------------------------------------------------------------
     // Where vehicle o's nearest body point sits on path p, if it is on it at all.
     const BODY_POINTS = 5;
-    function projectedRear(p, o) {
-      if (o.path === p) return { s: o.s - L, front: o.s, cos: 1 };
-      const range = p.shared[o.path.index];
-      if (!range || o.s < range.lo || o.s - L > range.hi) return null;
-      const t = layout.projection[p.index][o.path.index];
+    function projectedRear(p, o, other = o.path) {
+      if (other === p) return { s: o.s - o.length, front: o.s, cos: 1 };
+      const range = p.shared[other.index];
+      if (!range || o.s < range.lo || o.s - o.length > range.hi) return null;
+      const t = layout.projection[p.index][other.index];
       let best = Infinity, cos = 1, front = -Infinity;
       for (let k = 0; k < BODY_POINTS; k++) {
-        const i = Math.round((o.s - k * L / (BODY_POINTS - 1)) / DS);
+        const i = Math.round((o.s - k * o.length / (BODY_POINTS - 1)) / DS);
         if (i < 0 || i >= t.D.length || t.D[i] > bodyReach) continue;
         if (k === 0) front = t.S[i];
         if (t.S[i] < best) { best = t.S[i]; cos = t.C[i]; }
@@ -371,12 +431,49 @@ const Simulation = (function () {
       return { s: best - Math.sqrt(Math.max(0, 1 - cos * cos)) * cfg.car.width / 2, front, cos };
     }
 
+    // Only adjacent general through lanes separated by a dashed line.
+    // These parallel approaches share the same upstream distance coordinate.
+    const alternatives = new Map();
+    for (const p of layout.paths) {
+      if (p.movement !== 'T' || p.busOnly) continue;
+      const options = layout.pathsByKey[p.key].filter(q => !q.busOnly &&
+        Math.abs(q.entryLane - p.entryLane) === 1 && q.stopS === p.stopS);
+      if (options.length) alternatives.set(p, options);
+    }
+
+    function considerChange(v) {
+      const options = alternatives.get(v.path);
+      if (!options || v.changed || v.change || v.v < 3 || v.gate || v.type === 'bicycle') return;
+      const distance = Math.max(22, v.v * 3);
+      if (v.s < 18 || v.path.stopS - v.s < distance + 18) return;
+      const traffic = byApproach[v.path.approach];
+      const leader = traffic.find(o => o.s > v.s && o.s < v.s + 55 && projectedRear(v.path, o));
+      if (!leader || leader.v > v.v - 1.5 || leader.s - leader.length - v.s < v.v * 1.3 + 4) return;
+      for (const to of options) {
+        // Traffic is sorted rear to front. Compare the nearest neighbours,
+        // including turners whose path still shares this lane upstream.
+        let before, after;
+        if (traffic.some(o => o.change && Math.abs(o.s - v.s) < 85)) continue;
+        for (const o of traffic) {
+          if (o === v || !projectedRear(to, o)) continue;
+          if (o.s < v.s) before = o;
+          else { after = o; break; }
+        }
+        const safeGap = (front, follower) => front.s - front.length - follower.s >
+          follower.gap + follower.v * 1.6 + Math.max(0, follower.v - front.v) * 3 + 3;
+        if (before && !safeGap(v, before)) continue;
+        if (after && (!safeGap(after, v) || after.s - after.length < leader.s - leader.length + 6)) continue;
+        v.change = { to, distance, start: v.s, progress: 0 };
+        return;
+      }
+    }
+
     // Improved IDM: free-road acceleration, reduced as the gap closes.
-    function follow(v, v0, gap, vLead) {
-      const a = D.maxAccel, b = D.comfortDecel;
-      const share = v / v0, free = v <= v0 ? a * (1 - share * share * share * share) : -Math.min(D.comfortDecel, (v - v0) / 0.6);
+    function follow(v, v0, gap, vLead, driver) {
+      const a = driver?.accel ?? D.maxAccel, b = driver?.decel ?? D.comfortDecel;
+      const share = v / v0, free = v <= v0 ? a * (1 - share * share * share * share) : -Math.min(b, (v - v0) / 0.6);
       if (gap === Infinity) return free;
-      const want = D.stoppedGap + Math.max(0, v * D.timeHeadway + v * (v - vLead) / (2 * Math.sqrt(a * b)));
+      const want = (driver?.gap ?? D.stoppedGap) + Math.max(0, v * (driver?.headway ?? D.timeHeadway) + v * (v - vLead) / (2 * Math.sqrt(a * b)));
       const z = want / Math.max(0.1, gap);
       if (z < 0.1) return free;
       if (v <= v0) return z >= 1 ? a * (1 - z * z) : free * (1 - Math.pow(z, 2 * a / Math.max(0.05, free)));
@@ -388,7 +485,7 @@ const Simulation = (function () {
     // just above the steady deceleration that is actually needed.
     function stopAt(v, v0, dist) {
       const needed = v.v * v.v / (2 * Math.max(0.15, dist));
-      return Math.max(follow(v.v, v0, dist + D.stoppedGap, 0), -1.15 * needed - 0.15);
+      return Math.max(follow(v.v, v0, dist + v.gap, 0, v), -1.15 * needed - 0.15);
     }
 
     function wantedAcceleration(v) {
@@ -396,9 +493,9 @@ const Simulation = (function () {
       // Look a little ahead, so braking for a turn is done by the time it starts,
       // but do not speed up until the car itself is out of it.
       const here = Math.min(n - 1, Math.round(v.s / DS)), ahead = Math.min(n - 1, Math.round((v.s + v.v * 0.7) / DS));
-      const limit = Math.min(p.speedLimit[here], p.speedLimit[ahead]);
+      const limit = Math.min(v.cruise, p.speedLimit[here], p.speedLimit[ahead]);
       const v0 = Math.max(1, limit * (limit > 8 ? v.factor : 1 + (v.factor - 1) * 0.4));
-      let acc = follow(v.v, v0, Infinity, 0);
+      let acc = follow(v.v, v0, Infinity, 0, v);
 
       // Any vehicle whose body is on our path ahead of us. Same-approach traffic
       // is sorted nearest first, so the first one found in our lane is the leader.
@@ -406,12 +503,18 @@ const Simulation = (function () {
       let leaderS = Infinity;
       for (let k = v.rank + 1; k < mine.length; k++) {
         const o = mine[k];
-        if (o.s - L - v.s > 90) break;
-        const r = projectedRear(p, o);
-        if (!r || r.front < v.s && r.front !== -Infinity) continue;
-        leaderS = Math.min(leaderS, r.s);
-        acc = Math.min(acc, follow(v.v, v0, r.s - v.s, Math.max(0, o.v * r.cos)));
-        if (o.path === p) break;                               // others may peel off and reveal a queue
+        if (o.s - o.length - v.s > 90) break;
+        // A changing driver follows both leaders. Drivers behind leave
+        // room in both lanes until the rear has moved over.
+        const followLane = lane => {
+          const r = projectedRear(lane, o) || (o.change && projectedRear(lane, o, o.change.to));
+          if (!r || (r.front < v.s && r.front !== -Infinity)) return;
+          leaderS = Math.min(leaderS, r.s);
+          acc = Math.min(acc, follow(v.v, v0, r.s - v.s, Math.max(0, o.v * r.cos), v));
+        };
+        followLane(p);
+        if (v.change) followLane(v.change.to);
+        if (o.path === p && !v.change) break;
       }
       // Other approaches matter only once they are past their stop line.
       if (v.s > p.stopS - 70) {
@@ -421,10 +524,10 @@ const Simulation = (function () {
           if (!r || r.s < v.s - 1 || r.s - v.s > 90) continue;
           if (r.front < v.s && r.front !== -Infinity) continue; // their nose is behind ours
           if (r.cos < 0.8 && o.v > 2) {                         // crossing us: gone before we get there?
-            const clears = (p.shared[o.path.index].hi + L - o.s) / o.v;
+            const clears = (p.shared[o.path.index].hi + o.length - o.s) / o.v;
             if (clears + 0.25 < travelTime(r.s - v.s, v.v, v0) + startLag(v)) continue;
           }
-          acc = Math.min(acc, follow(v.v, v0, r.s - v.s, Math.max(0, o.v * r.cos)));
+          acc = Math.min(acc, follow(v.v, v0, r.s - v.s, Math.max(0, o.v * r.cos), v));
         }
       }
 
@@ -469,7 +572,7 @@ const Simulation = (function () {
         if (v.moveTimer < reactionOf(v)) { v.v = 0; v.a = 0; v.braking = true; return; }
         v.stopped = false; v.moveTimer = 0;
       }
-      let target = Math.min(D.maxAccel, wanted);
+      let target = Math.min(v.accel, wanted);
       if (target < -D.emergencyDecel) target = -D.emergencyDecel;
       // Limit jerk, so nobody lurches. Real emergencies may brake faster.
       const down = target < -D.hardestNormalDecel ? D.jerkDown * 3 : D.jerkDown;
@@ -489,11 +592,11 @@ const Simulation = (function () {
       for (const v of sim.vehicles) {
         if (v.gate < v.path.gates.length) continue;
         for (const z of v.path.crossings) {
-          if (z.leg !== p.leg || v.s - L > z.s1 || z.s0 - v.s > 40) continue;
+          if (z.leg !== p.leg || v.s - v.length > z.s1 || z.s0 - v.s > 40) continue;
           const w = walkerWindow(p, z);
           if (!w) continue;
           const vmax = Math.max(2, v.path.turnSpeed);
-          const t1 = travelTime(z.s0 - v.s, v.v, vmax), t2 = travelTime(z.s1 + L - v.s, v.v, vmax);
+          const t1 = travelTime(z.s0 - v.s, v.v, vmax), t2 = travelTime(z.s1 + v.length - v.s, v.v, vmax);
           if (w[0] < t2 + 0.4 && w[1] > t1 - 0.8) return true;
         }
       }
@@ -503,6 +606,9 @@ const Simulation = (function () {
     function walkAlong(p, points) {                            // returns true at the end
       let left = p.speed * dt;
       while (left > 0 && p.leg_i < points.length - 1) {
+        // A driver already committed to the crossing clears it first.
+        if (p.state === p.slipStage && p.leg_i === 1 && p.d === 0 &&
+            sim.vehicles.some(v => v.path.slip && v.gate > 0 && v.s - v.length < v.path.zebraS + 2)) return false;
         const a = points[p.leg_i], b = points[p.leg_i + 1], len = Math.hypot(b.q - a.q, b.c - a.c) || 1e-6;
         const take = Math.min(left, len - p.d);
         p.d += take; left -= take;
@@ -544,16 +650,66 @@ const Simulation = (function () {
       }
     }
 
+    // Five-metre approach cells shared by movements in the same physical
+    // lane. Sample twice per simulated second, even while the overlay is off.
+    const cellSize = 5, samples = 60;
+    const cells = new Map();
+    for (const path of layout.paths) {
+      path.cells = [];
+      for (let s = 0; s < path.stopS; s += cellSize) {
+        const end = Math.min(path.stopS, s + cellSize);
+        const mid = Geometry.pointAt(path, (s + end) / 2);
+        const key = path.approach + ':' + Math.round(mid.x) + ':' + Math.round(mid.y);
+        if (!cells.has(key)) cells.set(key, {
+          start: Geometry.pointAt(path, s), end: Geometry.pointAt(path, end),
+          speeds: new Float32Array(samples), occupied: 0, loss: 0
+        });
+        path.cells.push(cells.get(key));
+      }
+    }
+    sim.heat = [...cells.values()];
+    let sampleAt, slot;
+    function clearHeat() {
+      slot = 0;
+      sampleAt = sim.clock;
+      for (const cell of sim.heat) {
+        cell.speeds.fill(-1);
+        cell.occupied = cell.loss = 0;
+      }
+    }
+    function sampleHeat() {
+      if (sim.clock < sampleAt) return;
+      sampleAt += .5;
+      for (const cell of sim.heat) {
+        const previous = cell.speeds[slot];
+        if (previous >= 0) { cell.occupied--; cell.loss -= previous; }
+        cell.speeds[slot] = -1;
+      }
+      for (const v of sim.vehicles) {
+        const path = v.change?.progress >= .5 ? v.change.to : v.path;
+        const loss = 1 - Math.min(1, v.v / Math.min(v.cruise, path.speedLimit[0]));
+        const last = Math.min(path.cells.length - 1, Math.floor(v.s / cellSize));
+        for (let i = Math.max(0, Math.floor((v.s - v.length) / cellSize)); i <= last; i++) {
+          const cell = path.cells[i], previous = cell.speeds[slot];
+          if (previous >= loss) continue;
+          if (previous < 0) cell.occupied++;
+          cell.speeds[slot] = loss;
+          cell.loss += cell.speeds[slot] - Math.max(0, previous);
+        }
+      }
+      slot = (slot + 1) % samples;
+    }
+
     // --- Step ----------------------------------------------------------------------------------------------------
     sim.step = function () {
       sim.time += dt; sim.clock += dt;
       now = signal.at(sim.clock);
 
       while (arrivalAt < arrivals.length && arrivals[arrivalAt].t <= sim.time) {
-        const item = arrivals[arrivalAt++], path = choosePath(item.approach, item.movement);
+        const item = arrivals[arrivalAt++], path = choosePath(item.approach, item.movement, item.kind);
         if (path) {
           const lane = path.approach + path.upstreamLane;
-          (waitingToEnter[lane] = waitingToEnter[lane] || []).push({ path, counted: item.counted !== false });
+          (waitingToEnter[lane] = waitingToEnter[lane] || []).push({ path, kind: item.kind, arrival: sim.clock, counted: item.counted !== false });
         }
       }
       while (walkerAt < walkers.length && walkers[walkerAt].t <= sim.time) addWalker(walkers[walkerAt++]);
@@ -567,8 +723,32 @@ const Simulation = (function () {
         if (v.s > v.path.stopS - 1) inBox.push(v);
       }
       for (const key in byApproach) byApproach[key].sort((x, y) => x.s - y.s).forEach((v, i) => { v.rank = i; });
+      if (alternatives.size && sim.clock >= nextLaneCheck) {
+        nextLaneCheck = sim.clock + .5;
+        for (const v of sim.vehicles) considerChange(v);
+      }
       const wanted = sim.vehicles.map(wantedAcceleration);
-      sim.vehicles.forEach((v, i) => moveVehicle(v, wanted[i]));
+      sim.vehicles.forEach((v, i) => {
+        moveVehicle(v, wanted[i]);
+        if (v.change) {
+          const change = v.change;
+          change.progress = Math.min(1, (v.s - change.start) / change.distance);
+          if (change.progress === 1) {
+            v.path = change.to;
+            v.change = null;
+            v.changed = true;
+            sim.events.laneChanges++;
+          }
+        }
+        if (sim.time >= 0 && v.prevS < v.path.stopS && v.s >= v.path.stopS) {
+          const m = sim.metrics;
+          m.passed++;
+          m.byApproach[v.path.approach]++;
+          const free = (v.path.stopS - v.length) / Math.min(v.cruise, v.path.speedLimit[0] * v.factor);
+          m.delay += Math.max(0, sim.clock - v.arrival - free);
+        }
+      });
+      sampleHeat();
       sim.pedestrians.forEach(movePedestrian);
       sim.vehicles = sim.vehicles.filter(v => v.s < v.path.length);
       sim.pedestrians = sim.pedestrians.filter(p => !p.gone);
@@ -578,7 +758,11 @@ const Simulation = (function () {
     };
 
     // --- Moving through the day -------------------------------------------------------------------------------------
+    function resetMetrics() {
+      sim.metrics = { passed: 0, delay: 0, byApproach: { NB: 0, SB: 0, EB: 0, WB: 0 } };
+    }
     function nextInterval() {
+      resetMetrics();
       const n = intersection.intervals.length, i = (sim.intervalIndex + 1) % n;
       const contiguous = i > 0 && intersection.intervals[i].period === intersection.intervals[sim.intervalIndex].period;
       if (!contiguous) { sim.loadInterval(i); return; }        // the hours between periods were not counted
@@ -594,7 +778,9 @@ const Simulation = (function () {
       index = Math.max(0, Math.min(last, Math.round(Number(index)) || 0));
       random = makeRandom(seed + index * 7919);
       sim.vehicles = []; sim.pedestrians = []; waitingToEnter = {};
-      sim.intervalIndex = index; sim.spawned = {}; sim.events = { overrun: 0, hardBrake: 0 };
+      nextId = 1;
+      resetMetrics();
+      sim.intervalIndex = index; sim.spawned = {}; sim.events = { overrun: 0, hardBrake: 0, laneChanges: 0 };
       // Hidden run-in at the same arrival rates, so the interval opens with
       // queues and moving traffic. Those cars are extra to the count.
       const warm = cfg.sim.warmupSeconds;
@@ -602,17 +788,18 @@ const Simulation = (function () {
       before.cars.forEach(c => { c.counted = false; });
       arrivals = before.cars.concat(during.cars); arrivalAt = 0;
       walkers = before.people.concat(during.people); walkerAt = 0;
-      sim.time = -warm; sim.clock = -warm;
+      sim.time = -warm; sim.clock = -warm; nextLaneCheck = -warm;
+      clearHeat();
       dt = cfg.sim.warmupDt;
       while (sim.time < -dt / 2) sim.step();
       dt = cfg.sim.dt;
-      sim.time = 0; sim.clock = 0;
+      sim.time = 0; sim.clock = 0; sim.events.laneChanges = 0; resetMetrics();
     };
 
     // --- Read-only views for the page and the drawing code ---------------------------------------------------------------
     sim.signalInfo = () => ({ id: now.phase.id, name: now.phase.name, index: now.index, stage: now.stage,
       remaining: now.remaining, cycle: signal.cycle, t: now.t });
-    sim.signalState = key => signal.state(now, key);
+    sim.signalState = key => layout.slip && key === 'EB.R' ? 'yield' : signal.state(now, key);
     sim.walkState = leg => signal.walk(now, leg);
     sim.pedestrianPosition = (p, blend) => {
       const cw = layout.crosswalks[p.leg], k = blend === undefined ? 1 : blend;

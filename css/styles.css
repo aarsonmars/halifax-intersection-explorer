@@ -42,6 +42,12 @@ h1 { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.015
 .readout dd { font-size: 21px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
 .readout-clock dd { min-width: 5.1em; }
 
+#map-source {grid-column:1/-1;text-align:right;font-size:11px;color:var(--ink-soft)}
+#map-source a {color:inherit}
+.fleet-info {margin:18px 0;padding:14px 16px;border:1px solid var(--panel-line);border-radius:10px;font-size:14px;line-height:1.55;color:var(--ink-soft)}
+.fleet-info p {margin-top:10px}
+.fleet-info ul {display:flex;flex-wrap:wrap;list-style:none;gap:6px 18px;margin-top:10px;color:var(--ink)}
+.fleet-info a {color:var(--through)}
 /* --- Stage -------------------------------------------------------------- */
 .stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--panel-line); background: var(--bg); }
 canvas { display: block; width: 100%; aspect-ratio: 84 / 51; }
@@ -99,11 +105,6 @@ input[type="range"] { width: 100%; height: 28px; margin: 4px 0 0; accent-color: 
 .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--panel-line); }
 h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .notes p { color: var(--ink-soft); font-size: 15px; }
-
-/* On desktop the controls stay in reach when the canvas is taller than the window. */
-@media (min-width: 1081px) {
-  .controls { position: sticky; bottom: 0; z-index: 2; margin-top: 4px; padding: 12px 0 14px; background: var(--bg); }
-}
 
 /* --- Narrower screens --------------------------------------------------- */
 @media (max-width: 1080px) {
@@ -317,6 +318,7 @@ input {accent-color:var(--through)}
   .notes {order:initial}
   .stats,.stats-grid {min-width:0}
   .stage {display:contents}
+  .fleet-info {order:2}
   .stage .legend {order:1}
   #insights,.compare,.stats,.notes {order:2}
   .stage .legend {padding:10px}
@@ -325,38 +327,182 @@ input {accent-color:var(--through)}
 }
 
 
-/* Reserve space for both toolbars and fit the scene into the remaining viewport. */
-html:has(#intersection-view:fullscreen) {overflow:hidden}
-#intersection-view:fullscreen {
-  display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;
-  gap:8px;
-  padding:10px;
-  background:var(--bg);
-  overflow:clip;
-  overscroll-behavior:none;
+/* The first viewport is the simulator. Analysis scrolls normally below it. */
+.page:has(#intersection-view:not([hidden])) {max-width:1540px;padding-top:0}
+#dashboard {
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
+  height:100vh;height:100dvh;min-height:530px;gap:10px;
+  padding:12px 0;background:var(--bg);min-width:0;
 }
-#intersection-view:fullscreen :is(.masthead,.switcher,.stats,.notes,#insights,.compare,.compare-toggle) {display:none}
-#intersection-view:fullscreen .actions {margin:0}
-#intersection-view:fullscreen .stage {display:block;min-height:0;overflow:hidden}
-#intersection-view:fullscreen #scene {width:100%;height:100%;object-fit:contain}
-#intersection-view:fullscreen .controls {
-  position:static;
-  margin:0;
-  padding:0;
-  grid-template-columns:auto minmax(0,1fr) auto;
-  align-items:center;
-  gap:12px;
+#dashboard:fullscreen {padding:10px 14px;overflow:auto}
+.dash-head,.analysis-heading {display:flex;align-items:center;gap:14px}
+#dashboard .switcher,#dashboard .actions {margin:0;gap:10px;flex-wrap:nowrap}
+#dashboard .switcher {min-width:0}
+#dashboard .back-to-map {white-space:nowrap;font-size:14px}
+#dashboard .intersection-select {min-width:0;font-size:clamp(15px,1.36vw,21px)}
+#dashboard .actions {margin-left:auto;font-size:13px;white-space:nowrap}
+#dashboard .actions button {min-height:36px;padding:6px 10px}
+#count-date {color:var(--ink-soft);font-size:13px;white-space:nowrap}
+.dashboard-stats {display:grid;grid-template-columns:repeat(10,auto);gap:8px;
+  background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:10px 14px}
+.dashboard-stats dt {font-size:12px;color:var(--ink-soft)}
+.dashboard-stats dd {font-weight:650;font-size:clamp(16px,1.4vw,22px);margin:2px 0 0;white-space:nowrap}
+.dashboard-stats div:nth-child(5) {border-left:1px solid #385169;padding-left:14px}
+#clock,#live-passed {color:var(--through)}
+#dashboard .stage {display:grid;grid-template-columns:minmax(0,1fr) clamp(252px,21vw,300px);gap:12px;
+  grid-template-rows:minmax(0,1fr);border:0;min-height:0}
+.scene-frame {position:relative;min-width:0;min-height:0;background:#081827;border-radius:10px;overflow:hidden;border:1px solid var(--panel-line)}
+#scene {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0}
+#heatmap,#heat-key {position:absolute;left:10px;background:#10283ef2;border:1px solid #496984;border-radius:8px}
+#heatmap {top:10px;font-size:13px;min-height:36px;padding:0 11px}
+#heatmap[aria-pressed=true] {background:var(--through);color:var(--bg)}
+#heat-key {top:51px;font-size:11px;line-height:1.6;padding:5px 8px;pointer-events:none}
+#heat-key span {display:inline-block;width:55px;height:6px;vertical-align:middle;border-radius:4px;background:linear-gradient(90deg,#31d799,#ffda55,#ff932e,#ff4848,#cf2049)}
+@media(max-width:540px),(max-height:500px) {
+  #heatmap {left:5px;top:5px;font-size:11px;min-height:30px;padding:0 7px}
+  #heat-key {top:38px;left:5px;font-size:9px;padding:2px 4px}
+  #heat-key span {width:30px}
 }
-@media(max-width:1080px), (max-height:600px) {
-  #intersection-view:fullscreen .panel {display:none}
+.scene-zoom {position:absolute;top:10px;right:10px;display:grid;gap:2px}
+.scene-zoom button {width:38px;min-height:38px;padding:0;font-size:23px;background:#10283ef2;border-color:#496984}
+.scene-zoom button:enabled:hover {color:var(--through);background:#1a425f}
+.scene-zoom button:disabled {color:#7892a8;cursor:default}
+#map-source {position:absolute;right:0;bottom:0;padding:3px 7px;background:#0b1c2ce0;border-radius:6px 0 0 0}
+.signal-rail {display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+#dashboard .panel {position:static;width:auto;order:initial;padding:14px}
+#dashboard .phase {flex:1;display:flex;flex-direction:column;justify-content:center}
+#dashboard .phase-stage {font-size:15px;margin:8px 0 2px}
+#phase-countdown {color:var(--ink);font-weight:700}
+#dashboard .legend[open] {flex:1}
+#dashboard .legend ul {gap:7px;font-size:13px}
+#dashboard .legend-key {margin-top:8px}
+#dashboard .controls {position:static;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:16px;margin:0;padding:0;justify-items:stretch}
+#dashboard .timeline {min-width:0}
+#dashboard #bars button {height:25px;min-height:0}
+#dashboard #interval {display:block;height:20px}
+#dashboard .periods button {min-height:32px}
+.analysis-heading {justify-content:space-between;margin-top:24px;padding-top:20px;border-top:1px solid var(--panel-line);order:2}
+.analysis-heading h2 {font-size:20px}
+@media(max-width:1050px),(max-height:660px) {
+  #dashboard {gap:7px;padding-block:7px}
+  #dashboard .panel {padding:10px}
+  #dashboard .legend-key,.phase-note {font-size:12px}
+  #dashboard .phase-name {font-size:15px}
+  #dashboard .phase-stage {margin:2px 0}
+  #dashboard .controls {gap:10px}
+  .dashboard-stats {padding:7px 10px;gap:5px}
+  .dashboard-stats dt {font-size:11px}
+  .dashboard-stats dd {font-size:15px}
+  .dash-head {gap:8px}
+  #dashboard .actions {gap:7px}
+  #dashboard .intersection-select {font-size:15px;padding-left:10px}
+}
+@media(max-width:950px) {
+  .dash-head {flex-wrap:wrap}
+  #dashboard .switcher {flex:1}
+  #dashboard .actions {width:100%}
+  #dashboard #share {margin-left:auto}
+  .dashboard-stats {grid-template-columns:repeat(5,1fr)}
+  .dashboard-stats div:nth-child(5) {border:0;padding:0}
+  #dashboard .speeds button {min-width:40px;padding:0 7px}
+}
+@media(max-width:850px) {
+  #dashboard {min-height:570px}
+  #dashboard .stage {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;overflow:visible}
+  .signal-rail {display:grid;grid-template-columns:1fr auto;align-items:start;gap:6px;overflow:visible}
+  #dashboard .phase {display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;gap:4px}
+  #dashboard .phase-note,#dashboard .cycle {display:none}
+  #dashboard .panel {padding:8px 10px;font-size:13px}
+  #dashboard .phase-name,#dashboard .phase-stage {font-size:13px;margin:0}
+  #dashboard .legend[open] {grid-column:1/-1}
+  #dashboard:has(.legend[open]) {min-height:760px}
+  #dashboard .controls {grid-template-columns:auto 1fr auto}
 }
 @media(max-width:700px) {
-  #intersection-view:fullscreen .controls {grid-template-columns:1fr auto}
-  #intersection-view:fullscreen .speeds {grid-column:2}
-  #intersection-view:fullscreen #play {justify-self:start}
+  #dashboard .switcher {flex:1 0 100%;width:100%;gap:6px}
+  #dashboard .back-to-map {font-size:12px;padding:7px}
+  #dashboard .intersection-select {font-size:14px;padding:7px 24px 7px 8px;background-position:right 7px center}
+  #dashboard .actions {font-size:12px;gap:6px}
+  #dashboard .actions button {font-size:12px;min-height:32px;padding:4px 6px}
+  #count-date {font-size:11px}
+  #dashboard .controls {grid-template-columns:auto 1fr;gap:6px}
+  #dashboard .timeline {grid-column:1/-1;grid-row:1}
+  #dashboard #play {grid-row:2;grid-column:1;min-width:84px}
+  #dashboard .speeds {grid-column:2;grid-row:2;justify-self:end}
+  #dashboard .speeds button {min-width:44px}
+  #dashboard .speeds button,#dashboard #play {min-height:36px}
+  #dashboard #bars button {height:18px}
+  #dashboard .periods button {padding:0;min-height:30px;font-size:13px}
+  #dashboard .legend-title {font-size:0}
+  #dashboard .legend-title::after {content:'Key';font-size:13px;color:var(--through)}
+  #dashboard .legend[open] .legend-title::after {content:'Close key'}
+  #dashboard .legend[open] {padding:6px}
+  .analysis-heading h2 {font-size:16px}
+  .analysis-heading button {font-size:13px;padding:6px 10px}
 }
-@media(max-height:500px) {
-  #intersection-view:fullscreen :is(#bars,.periods,#queue) {display:none}
-  #intersection-view:fullscreen {padding:4px;gap:4px}
+@media(max-width:540px) {
+  #dashboard #scene {height:calc(100% - 18px)}
+  #dashboard #map-source {font-size:10px;padding:1px 6px}
+  .dashboard-stats {grid-template-columns:repeat(4,1fr);padding:6px 8px;gap:6px}
+  .dashboard-stats div:nth-child(8),.dashboard-stats div:nth-child(9) {display:none}
+  .dashboard-stats dt {font-size:10px}
+  .dashboard-stats dd {font-size:14px}
+  #dashboard .actions {flex-wrap:wrap}
+  #dashboard .actions button {min-height:28px}
+}
+@media(max-height:590px) and (min-width:600px) {
+  #dashboard {min-height:360px;gap:4px;padding-block:4px}
+  #dashboard #bars,#dashboard .phase-note,#dashboard .cycle {display:none}
+  #dashboard .controls {grid-template-columns:auto 1fr auto;gap:6px}
+  #dashboard .timeline {grid-column:2;grid-row:1}
+  #dashboard .speeds {grid-column:3;grid-row:1}
+  #dashboard #play {grid-column:1;grid-row:1}
+  #dashboard .speeds button {min-width:32px;padding:0 4px}
+  #dashboard .periods button {padding:0;font-size:12px;min-height:26px}
+}
+
+@media(max-width:540px) {
+  #dashboard .actions {gap:4px;flex-wrap:nowrap;font-size:11px}
+  #dashboard .actions button {font-size:11px;padding:3px 4px}
+  #dashboard .actions label {display:flex;align-items:center;gap:2px}
+  .dashboard-stats {grid-template-columns:1fr 1.25fr 1fr 1fr}
+  .dashboard-stats dd {font-size:clamp(11px,3.3vw,15px)}
+  .dashboard-stats dt {line-height:1.2}
+  #dashboard .phase-name {font-size:12px}
+  #dashboard .phase {padding:6px 8px}
+}
+@media(max-width:370px) {
+  #dashboard .intersection-select {font-size:12px}
+  #dashboard .speeds button {min-width:38px}
+  #dashboard .actions input {width:12px}
+  .dashboard-stats dt {font-size:9px}
+}
+@media(max-width:599px) and (max-height:680px) {
+  #dashboard {min-height:540px;gap:4px;padding-block:4px}
+  #dashboard #bars {display:none}
+  #dashboard #interval {margin:0}
+  #dashboard .controls {gap:3px}
+  #dashboard .phase-name {font-size:11px}
+  #dashboard #count-date {display:none}
+  #dashboard .legend[open] {grid-column:1/-1}
+}
+@media(min-width:600px) and (max-height:590px) {
+  #dashboard .dash-head {flex-wrap:nowrap}
+  #dashboard .actions {width:auto;font-size:11px;gap:6px}
+  #dashboard .actions button {min-height:28px;font-size:11px;padding:4px}
+  #dashboard #count-date {display:none}
+  #dashboard .legend[open] {grid-column:1/-1}
+  #dashboard .intersection-select {font-size:13px;padding:6px 22px 6px 8px;background-position:right 6px center}
+  #dashboard .back-to-map {font-size:12px;padding:6px}
+  #dashboard .switcher {flex:1 1 auto;gap:5px}
+  #dashboard .dashboard-stats {grid-template-columns:repeat(7,auto);padding:4px 8px}
+  .dashboard-stats div:is(:nth-child(4),:nth-child(9),:nth-child(10)) {display:none}
+  #dashboard .dashboard-stats dd {font-size:13px}
+  #dashboard .stage {grid-template-columns:minmax(0,1fr) 182px;grid-template-rows:minmax(0,1fr)}
+  #dashboard .signal-rail {display:flex;overflow:auto}
+  #dashboard .panel {width:100%}
+  #dashboard .phase {flex-direction:column;justify-content:center;align-items:start}
+  #dashboard .periods small {display:none}
+  #dashboard:has(.legend[open]) {min-height:360px}
 }

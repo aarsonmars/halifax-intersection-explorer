@@ -44,15 +44,64 @@ The counts are real; the movement is modelled. HRM publishes 15-minute
 movement totals, not individual vehicles, so this is not a replay:
 arrival times within each interval, lane choices, speeds, gaps, and
 walking directions are simulated with car-following (Intelligent Driver
-Model) and gap-acceptance rules, and every vehicle is drawn as a car.
+Model) and gap-acceptance rules, and vehicle types follow HRM classification tables.
+
+### Congestion and lane changes
+
+The Heatmap button overlays five-metre sections of each approach.
+Each half-second sample records the largest proportional speed loss
+in an occupied section. The colour combines average loss with the
+fraction of the last 60 samples occupied. Higher occupancy also makes
+the colour stronger. The window includes the simulated run-in and
+resets on a jump to another interval. It measures simulated conditions.
+
+Through drivers consider a change every half second when a slower
+leader is ahead. They can move once to an adjacent general through
+lane with adequate space ahead and behind. Both lanes stay reserved
+during the distance-based transition. The model leaves at least 18 m
+between the end of a change and the stop line. The current eligible
+approaches are Dunbrack in both directions and westbound Bayers.
+Windsor and Almon have no parallel through lanes.
+
+### Vehicle mix and live metrics
+
+Bayers uses 24TM690, pages 3, 6 and 8. The classified hours are shuffled
+by movement across four quarters. Other times sample the daily shares by
+movement. Windsor uses the historical site mix in 23TM953. Main uses
+24TM657 from Dunbrack at Lacewood as a corridor estimate. These two
+current reports do not include vehicle classes. Pickup and SUV styling
+is illustrative. Vehicle lengths, headways and accelerations are model
+parameters. Buses going straight eastbound at Bayers use the diamond lane.
+
+The live panel resets its crossing totals on each interval. Approach
+delay includes waiting for admission, compared to unconstrained travel
+from the entry to the stop or yield line. Queue measures are instantaneous.
+
 
 Signal timing is **illustrative**. HRM does not publish timing plans
 with these counts, so each phase plan is designed so the counted
 volumes can clear. Queues and delays in the animation are therefore
 illustrative, not findings about the real intersections. Lane layouts
 were verified approach by approach against maps and satellite imagery;
-the schematic draws each junction square, so skew and channelization
-are simplified.
+Windsor and Almon use approximate north-up road bearings from aerial
+imagery and an estimated 1.6 m painted bike lane on each side of Windsor.
+The renderer projects paths from the local simulation grid onto those
+bearings. Turn radii, stop lines and signal locations are schematic.
+Bayers and Connaught use the same projection, with bearings of 56° and
+315°. Eastbound right turns use a curved slip lane with a raised island and
+a separate southbound receiving lane, consistent with the [HRM project
+update](https://cdn.halifax.ca/sites/default/files/documents/city-hall/districts-councillors/district-1/district-updates/D9-October2021-Enews.pdf).
+Pedestrians using the southwest refuge cross an unsignalized zebra.
+The 27 m radius, pedestrian routes and driver behaviour are estimates.
+Both offline backgrounds use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+data (ODbL 1.0) for buildings and side streets. Path coordinates are metres
+east and south of node 15599781 at Windsor or the configured centre at Bayers.
+Tree canopies, the field and Bayers parking area are illustrative.
+Main Avenue and Dunbrack Street use bearings of 58° and 327° and a
+schematic curve south of the intersection. The renderer bends the road
+and traffic together while the simulation uses local lane distances.
+Background paths are relative to the configured centre, with estimated
+parking areas and trees.
 
 ## Data
 

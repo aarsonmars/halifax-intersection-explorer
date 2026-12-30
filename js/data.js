@@ -19,7 +19,7 @@
  * Lane tokens in config.json approachLanes (inner/median side to curb):
  *   "L" left-only (repeat for dual lefts), "T", "R" right-only,
  *   "LT" / "TR" / "LTR" shared, "BUS" bus-only lane (diamond marking,
- *   no vehicle paths). Lanes mirror both directions unless
+ *   through buses only). Lanes mirror both directions unless
  *   approachLanesByDirection overrides one approach (NB/SB/EB/WB);
  *   exitLanes are receiving lanes and may differ per direction via
  *   exitLanesByDirection. median is { width } or null; leftBay is

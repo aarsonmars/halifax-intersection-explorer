@@ -47,6 +47,22 @@ function initExplorer() {
     interval: clampInterval(number('interval', firstOf('PM')))
   });
   const renderer = Renderer.create(el('scene'), sim, CONFIG);
+  const zoomLevels = [0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.25];
+  let zoomIndex = zoomLevels.indexOf(1);
+  function changeZoom(step) {
+    zoomIndex = Math.max(0, Math.min(zoomLevels.length - 1, zoomIndex + step));
+    renderer.setZoom(zoomLevels[zoomIndex]);
+    el('zoom-in').disabled = zoomIndex === zoomLevels.length - 1;
+    el('zoom-out').disabled = zoomIndex === 0;
+  }
+  el('zoom-in').onclick = () => changeZoom(1);
+  el('zoom-out').onclick = () => changeZoom(-1);
+  el('map-source').hidden = !place.contextMap;
+  const legend = document.querySelector('#dashboard .legend');
+  const small = matchMedia('(max-width: 850px), (max-height: 590px)');
+  const fitLegend = () => { legend.open = !small.matches; };
+  fitLegend();
+  small.addEventListener('change', fitLegend);
 
   const stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
   let playing = !(stillness.matches || query.get('paused'));
@@ -71,10 +87,27 @@ function initExplorer() {
       + '<a href="https://files.halifax.ca/open-data/documents/traffic_studies/' + place.sourceFile
       + '" target="_blank" rel="noopener">' + place.sourceFile + ' (original count PDF)</a>, ' + place.countDate + ': '
       + all.toLocaleString('en-CA') + ' vehicles and ' + people + ' crosswalk users over six hours, in 15-minute totals by movement. '
-      + 'One car is drawn for each vehicle counted and one dot for each crosswalk user. The clock runs in real time at 1×.';
+      + 'Each animated vehicle represents one arrival. Each dot represents one crosswalk user. The clock runs in real time at 1×.';
     el('note-simulated').textContent = 'This is not a replay: the count has no record of individual vehicles. Arrival times within each interval, '
-      + 'lanes, speeds, gaps and walking directions are modelled, and every vehicle is drawn as a car. '
-      + 'The ' + uTurns + ' U-turns counted are not drawn. The lane layout is schematic, not surveyed.';
+      + 'lane choices, speeds, gaps, walking directions and vehicle classes are modelled. '
+      + 'The ' + uTurns + ' U-turns counted are not drawn. The lane layout is schematic, not surveyed.'
+      + (place.layoutNote ? ' ' + place.layoutNote : '');
+    const mix = place.vehicleMix;
+    if (mix) {
+      const link = document.createElement('a');
+      link.href = 'https://files.halifax.ca/open-data/documents/traffic_studies/' + mix.file;
+      link.textContent = 'HRM ' + mix.file;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      el('mix-source').replaceChildren(mix.note + ' ', link);
+      const total = mix.totals.reduce((a,b) => a+b, 0);
+      const labels = ['Motorcycles', 'Passenger vehicles', 'Light goods', 'Buses', 'Single-unit trucks', 'Articulated trucks', 'Road bicycles'];
+      for (const k of [1,2,3,4,5,0,6]) {
+        const li = document.createElement('li');
+        li.textContent = labels[k] + ' ' + (100 * mix.totals[k] / total).toFixed(1) + '%';
+        el('mix-values').appendChild(li);
+      }
+    }
     el('note-signals').textContent = 'Timing is illustrative, not the city’s: a fixed ' + sim.signal.cycle + '-second cycle. '
       + (place.signalPlan.note || '');
   }
@@ -99,7 +132,8 @@ function initExplorer() {
   let shownInterval = -1, shownPhase = '';
   function refresh() {
     const i = sim.intervalIndex, info = sim.signalInfo();
-    if (i !== shownInterval) {
+    const intervalChanged = i !== shownInterval;
+    if (intervalChanged) {
       shownInterval = i;
       [...el('bars').children].forEach((b,k) => b.setAttribute('aria-pressed', k === i));
       setText(el('period-label'), intervals[i].period + ' interval');
@@ -112,9 +146,24 @@ function initExplorer() {
       document.querySelectorAll('#periods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === intervals[i].period)));
     }
     const t = toSeconds(intervals[i].start) + Math.min(CONFIG.sim.intervalSeconds - 1, Math.floor(Math.max(0, sim.time)));
-    if (el('clock').textContent !== hhmm(t) + ':' + two(t % 60)) {
-      const stopped = sim.vehicles.filter(v => v.s < v.path.stopS && v.v < 0.5).length;
-      setText(el('queue'), stopped + ' stopped · simulated');
+    if (intervalChanged || el('clock').textContent !== hhmm(t) + ':' + two(t % 60)) {
+      const m = sim.metrics, lanes = new Map();
+      let stopped = 0, tail = 0;
+      for (const v of sim.vehicles) {
+        if (v.s >= v.path.stopS || v.v >= .5) continue;
+        const key = v.path.approach + ':' + v.path.entryLane;
+        lanes.set(key, (lanes.get(key) || 0) + 1);
+        stopped++;
+        tail = Math.max(tail, v.path.stopS - v.s + v.length);
+      }
+      const high = Math.max(...Object.values(m.byApproach));
+      const leaders = Object.keys(m.byApproach).filter(k => m.byApproach[k] === high);
+      setText(el('queue'), String(stopped));
+      setText(el('live-passed'), String(m.passed));
+      setText(el('live-delay'), m.passed ? (m.delay / m.passed).toFixed(1) + ' s' : '—');
+      setText(el('live-longest'), String(Math.max(0, ...lanes.values())));
+      setText(el('live-tail'), Math.round(tail) + ' m');
+      setText(el('live-busy'), !high ? '—' : leaders.length === 1 ? leaders[0] : 'Tie');
     }
     setText(el('clock'), hhmm(t) + ':' + two(t % 60));
     setText(el('phase-stage'), STAGES[info.stage] + ',');
@@ -170,8 +219,14 @@ function initExplorer() {
       el('scene').toggleAttribute('data-hide-' + id, !el(id).checked);
       renderer.draw(1);
     };
+    el('heatmap').onclick = () => {
+      const on = el('scene').toggleAttribute('data-heat');
+      el('heatmap').setAttribute('aria-pressed', String(on));
+      el('heat-key').hidden = !on;
+      renderer.draw(1);
+    };
     el('expand').hidden = !document.fullscreenEnabled;
-    el('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el('intersection-view').requestFullscreen();
+    el('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el('dashboard').requestFullscreen();
     document.onfullscreenchange = () => {
       el('expand').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
       renderer.resize();
@@ -180,6 +235,7 @@ function initExplorer() {
     el('share').onclick = async () => {
       const url = new URL(location.href);
       url.searchParams.set('intersection',place.id);
+      url.searchParams.delete('view');
       url.searchParams.set('interval',sim.intervalIndex);
       url.searchParams.set('at',Math.floor(sim.time));
       url.searchParams.set('paused','1');
@@ -270,10 +326,10 @@ function initExplorer() {
   if (!showMap) renderer.resize();
   advance(Math.max(0, Math.min(CONFIG.sim.intervalSeconds - 1, number('at', 0))));
   let pending = 0;
-  window.addEventListener('resize', () => {
+  new ResizeObserver(() => {
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(() => { renderer.resize(); renderer.draw(1); });
-  });
+  }).observe(el('scene'));
   requestAnimationFrame(frame);
   window.explorer = { sim, renderer, advance, view: showMap ? 'map' : 'intersection', place };
 }

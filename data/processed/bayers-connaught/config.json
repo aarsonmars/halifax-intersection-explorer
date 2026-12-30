@@ -5,6 +5,27 @@
   "lat": 44.652244,
   "lng": -63.614979,
   "name": "Bayers Road × Connaught Avenue",
+  "_comment_context": "Metres east/south of lat/lng. Street and building paths (c) OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright. Field, parking, canopy and bearings estimated from aerial imagery.",
+  "layoutNote": "The eastbound slip lane has a separate southbound receiving lane. Drivers yield at the zebra crossing. Island dimensions and pedestrian routes are approximate.",
+  "eastboundSlipRadius": 27,
+  "compactHalfWidth": 52,
+  "bearings": { "EB": 56, "NB": 315 },
+  "contextMap": {
+    "buildings": "M-20.4,86.4 -9.4,75.4 -16.1,68.7 7.6,45.3 -3.3,34.5 -24.2,55.2 -28.9,50.5 -42.6,64.1Z M98.0,27.5 84.9,39.6 89.9,45.0 92.3,42.7 107.6,59.1 115.9,51.5 100.2,34.7 102.6,32.5Z M2.1,-33.4 21.0,-46.9 28.9,-36.0 11.2,-23.4 7.0,-29.3 5.7,-28.3Z M33.8,-40.0 22.4,-53.9 29.4,-59.6 31.8,-56.6 40.7,-45.7Z M88.6,-22.1 83.4,-28.5 81.7,-27.2 80.8,-26.4 77.0,-31.0 78.1,-31.9 79.6,-33.1 78.1,-34.9 84.2,-39.9 85.7,-38.1 87.4,-39.4 88.5,-40.4 92.2,-35.8 90.9,-34.7 89.4,-33.5 94.7,-27.0Z M-10.9,-45.8 -15.1,-51.1 -9.1,-55.9 -4.8,-50.7Z M11.0,62.7 5.3,57.1 12.0,50.4 17.7,56.1Z",
+    "service": "M75.5,-10.5 80.9,-8.6 85.4,-11.0 88.9,-14.8 88.3,-18.3 86.6,-20.8 81.7,-27.2 M54.1,-37.8 59.7,-30.7 75.5,-10.5 M78.1,-31.9 71.9,-40.1 66.7,-46.9 M87.4,-39.4 85.9,-41.3 81.2,-47.3 75.8,-54.1 M81.7,-27.2 78.1,-31.9 M-35.2,18.0 -39.9,18.1 -51.3,20.3 -65.1,23.7 -76.7,26.8 M-76.7,26.8 -88.5,31.0 -92.1,32.5 -113.4,41.6 M83.7,-60.6 89.1,-53.6 125.1,-7.3 M-15.1,-28.0 -9.6,-31.9 19.3,-52.8 35.1,-31.7 38.6,-26.8 M45.0,36.2 51.7,29.5 58.5,23.2 65.0,22.4 76.7,10.8 M58.5,23.2 34.2,-0.4 26.9,-7.4 21.2,-13.0 M21.4,11.9 28.0,5.6 34.2,-0.4 M-59.5,49.9 -54.6,54.4 -46.4,62.0 -27.1,47.7 -26.5,42.2 -29.1,36.8 -30.9,33.1",
+    "field": "M-120.0,-22.4 -76.0,-50.4 -38.1,-13.3 -41.6,6.9 -120.0,30.7Z",
+    "parking": "M26.1,-0.8 69.1,-32.3 78.9,-18.7 61.9,-9.9 86.1,14.9 70.9,28.3 51.5,27.7Z",
+    "canopy": [[-84.8, -49.1, 6], [-38.9, -12.0, 5], [-33.9, -3.2, 4], [-21.3, -24.5, 5], [-7.7, -42.1, 6], [12.8, -60.3, 7], [24.3, -73.6, 4], [45.1, -79.7, 5], [78.9, -78.4, 5], [82.7, 17.1, 4], [77.3, 31.2, 5], [59.5, 36.5, 5], [14.7, 40.5, 6], [25.3, 46.7, 7], [30.1, 62.7, 6], [-54.7, 63.2, 4]]
+  },
+  "_comment_mix": "HRM counts in order: motorcycles, cars, light goods, buses, single-unit trucks, articulated trucks, on-road bicycles.",
+  "vehicleMix": {
+    "file": "24TM690.pdf",
+    "note": "Same count, 22 Oct 2024. Movement totals by class for 08:00–09:00 and 17:00–18:00. Other times use full-day movement shares.",
+    "totals": [143, 42580, 4117, 553, 837, 155, 79],
+    "daily": {"SB.R": [17, 3277, 416, 57, 95, 11, 2], "SB.T": [9, 2888, 347, 22, 53, 7, 2], "SB.L": [0, 1, 0, 0, 1, 0, 0], "WB.R": [0, 200, 20, 2, 4, 1, 3], "WB.T": [22, 6909, 806, 167, 172, 40, 45], "WB.L": [0, 2, 2, 0, 1, 0, 0], "NB.R": [3, 361, 43, 0, 4, 1, 0], "NB.T": [10, 2656, 317, 10, 47, 5, 4], "NB.L": [19, 7170, 566, 13, 82, 9, 6], "EB.R": [22, 10029, 335, 33, 132, 14, 5], "EB.T": [29, 6029, 733, 185, 161, 50, 11], "EB.L": [12, 3047, 532, 64, 85, 17, 1]},
+    "08": {"SB.R": [1, 178, 32, 4, 9, 2, 0], "SB.T": [0, 223, 27, 1, 9, 2, 1], "SB.L": [0, 0, 0, 0, 0, 0, 0], "WB.R": [0, 10, 0, 2, 0, 0, 0], "WB.T": [1, 373, 39, 9, 10, 2, 7], "WB.L": [0, 0, 0, 0, 0, 0, 0], "NB.R": [0, 28, 4, 0, 0, 0, 0], "NB.T": [1, 244, 23, 1, 2, 0, 0], "NB.L": [1, 392, 29, 0, 1, 0, 0], "EB.R": [0, 727, 15, 2, 6, 1, 2], "EB.T": [3, 492, 66, 16, 10, 3, 3], "EB.L": [0, 266, 43, 5, 4, 1, 0]},
+    "17": {"SB.R": [2, 310, 27, 2, 4, 1, 0], "SB.T": [2, 220, 21, 1, 0, 1, 0], "SB.L": [0, 0, 0, 0, 0, 0, 0], "WB.R": [0, 8, 0, 0, 0, 0, 1], "WB.T": [1, 462, 45, 12, 7, 2, 2], "WB.L": [0, 0, 0, 0, 0, 0, 0], "NB.R": [1, 14, 1, 0, 1, 0, 0], "NB.T": [0, 191, 6, 0, 1, 0, 0], "NB.L": [1, 773, 58, 0, 6, 1, 0], "EB.R": [2, 650, 30, 5, 3, 1, 0], "EB.T": [1, 399, 31, 13, 3, 3, 1], "EB.L": [1, 169, 18, 3, 4, 1, 0]}
+  },
   "roads": {
     "vertical": {
       "name": "Connaught Avenue",
@@ -99,8 +120,7 @@
         "green": 20,
         "go": [
           "EB.L",
-          "EB.T",
-          "EB.R"
+          "EB.T"
         ],
         "yield": [],
         "walk": [],
@@ -112,7 +132,6 @@
         "green": 22,
         "go": [
           "EB.T",
-          "EB.R",
           "WB.T",
           "WB.R"
         ],
@@ -121,7 +140,7 @@
           "N",
           "S"
         ],
-        "note": "Bayers through traffic, including the heavy EB right turn onto Connaught southbound."
+        "note": "The eastbound slip lane operates independently of the through signals."
       }
     ]
   },
@@ -159,7 +178,7 @@
   },
   "notes": {
     "vertical": "NB is L, L, TR (dual lefts, 3 approach lanes total, confirmed by Sagar). SB from north has no left turn and is T, R (Sagar: \"it should be t and r\").",
-    "horizontal": "EB is L, T, BUS, R: separate/channelized right lane with bus lane (diamond) beside it; no buses animated because count has no class split. WB is only T, TR: no left, no bus lane (Sagar).",
+    "horizontal": "EB is L, T, BUS, R: separate/channelized right lane with bus lane (diamond) beside it; through buses use the diamond lane. WB is only T, TR: no left, no bus lane (Sagar).",
     "signal": "Lead-left phasing: each heavy left leads with its through traffic while opposing approach held; adjacent lefts together deadlock. Timing illustrative."
   }
 }

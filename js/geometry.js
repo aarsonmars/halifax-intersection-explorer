@@ -8,7 +8,7 @@
  *   Geometry.carPose(path, s, config)          -> { x, y, heading } of body centre
  *   Geometry.project(layout, p, q, s)          -> where a point of path q sits on path p
  *
- * World axes: x to the east, y to the south, origin at the centre of the box.
+ * Local axes: x along EB, y along SB, origin at the centre of the box.
  * Traffic keeps right. A vehicle's position `s` is its FRONT BUMPER, measured
  * along its own path from the off-screen entry point.
  */
@@ -42,7 +42,7 @@ const Geometry = (function () {
     const lw = cfg.road.laneWidth;
     // Non-bay approach lanes, inner to curb. Despite the name this includes
     // right-only ("R") and bus-only ("BUS") lanes: they take road width and
-    // get markings, but a "BUS" lane gets no vehicle paths (see buildLayout).
+    // get markings. Only buses may use a BUS through path.
     const throughTokens = tokens.filter(t => t !== 'L');
     const n = throughTokens.length;
     // Lanes that continue through the box: general through lanes plus the
@@ -133,13 +133,15 @@ const Geometry = (function () {
       }
     }
     const secs = Object.values(directions);
+    const bikeLaneWidth = spec.bikeLaneWidth || 0;
     return {
       name: spec.name, shortName: spec.shortName || spec.name,
       speed: spec.speedKmh / 3.6, directions,
       medianWidth: spec.median ? spec.median.width : 0,
       laneWidth: cfg.road.laneWidth,
-      halfNear: Math.max(...secs.map(x => Math.max(x.halfNear, x.exitHalfNear))),
-      halfFar: Math.max(...secs.map(x => Math.max(x.halfFar, x.exitHalfFar)))
+      bikeLaneWidth,
+      halfNear: bikeLaneWidth + Math.max(...secs.map(x => Math.max(x.halfNear, x.exitHalfNear))),
+      halfFar: bikeLaneWidth + Math.max(...secs.map(x => Math.max(x.halfFar, x.exitHalfFar)))
     };
   }
 
@@ -183,7 +185,7 @@ const Geometry = (function () {
   // leaving (receiving) section on the other; they may differ.
   function halfWidth(layout, leg, c) {
     const L = LEGS[leg], road = layout.roads[L.road];
-    return Math.max(sectionHalf(road.directions[L.entering], c), exitHalf(road.directions[L.leaving], c));
+    return road.bikeLaneWidth + Math.max(sectionHalf(road.directions[L.entering], c), exitHalf(road.directions[L.leaving], c));
   }
   const legHalfNear = (layout, leg) => halfWidth(layout, leg, 0);
   // Pavement width on ONE side of a leg: side +1 = approach side,
@@ -191,8 +193,8 @@ const Geometry = (function () {
   // one NB lane out) must not mirror the wider side onto the other.
   function sideHalf(layout, leg, side, c) {
     const L = LEGS[leg], road = layout.roads[L.road];
-    return side > 0 ? sectionHalf(road.directions[L.entering], c)
-                    : exitHalf(road.directions[L.leaving], c);
+    return road.bikeLaneWidth + (side > 0 ? sectionHalf(road.directions[L.entering], c)
+                    : exitHalf(road.directions[L.leaving], c));
   }
 
   // --- Path builder -----------------------------------------------------------
@@ -210,6 +212,7 @@ const Geometry = (function () {
     const start = -(inRoad.stop + cfg.road.upstreamLength);
     let exitApproach = spec.approach;
 
+    const slip = layout.slipRadius && spec.approach === 'EB' && spec.movement === 'R';
     if (spec.movement === 'T') {
       // Entry and receiving lane offsets usually line up, but asymmetric
       // approaches (Almon at Windsor: NB TR in at 3.6 m, one exit lane
@@ -227,12 +230,16 @@ const Geometry = (function () {
       exitApproach = isLeft ? A.left : A.right;
       const B = APPROACHES[exitApproach];
       const outRoad = layout.roads[B.road], outSec = outRoad.directions[exitApproach];
-      const R = isLeft ? cfg.road.leftTurnRadius : cfg.road.rightTurnRadius;
+      const R = slip ? layout.slipRadius : isLeft ? cfg.road.leftTurnRadius : cfg.road.rightTurnRadius;
       const inOff = laneOffset(inSec, spec.entryLane, inRoad.stop);
       const outOff = exitLaneOffset(outSec, spec.exitLane, outRoad.stop);
       // The exit lane's centreline crosses ours at this distance along A.
       const corner = isLeft ? outOff : -outOff;
       const arcStart = corner - R;
+      if (slip) {
+        const cx = arcStart, cy = inOff + R;
+        layout.slip = { cx, cy, radius: R, x: cx + R * Math.SQRT1_2, y: cy - R * Math.SQRT1_2 };
+      }
       for (let a = start; a < arcStart; a += fine) put(A, a, laneOffset(inSec, spec.entryLane, Math.abs(a)));
       const side = isLeft ? -1 : 1;                            // turn centre: left or right of us
       const steps = Math.ceil(R * Math.PI / 2 / fine);
@@ -289,8 +296,13 @@ const Geometry = (function () {
     };
     // Arc length at which the front bumper reaches the stop line.
     path.stopS = findS(path, (x, y) => -(x * A.u[0] + y * A.u[1]) <= inRoad.stop);
+    if (slip) {
+      path.slip = true;
+      path.zebraS = findS(path, x => x >= layout.slip.x);
+      path.stopS = path.zebraS - 3.5;
+    }
     path.speedLimit = speedProfile(path, layout, cfg);
-    path.crossings = crosswalkCrossings(path, layout);
+    path.crossings = slip ? [{ leg: 'slip', s0: path.zebraS - 1.5, s1: path.zebraS + 1.5 }] : crosswalkCrossings(path, layout);
     return path;
   }
 
@@ -418,8 +430,25 @@ const Geometry = (function () {
   // --- Layout -----------------------------------------------------------------------
   function buildLayout(intersection, cfg) {
     const layout = { id: intersection.id, roads: {}, crosswalks: {}, paths: [], pathsByKey: {}, ds: DS };
+    // Local lane coordinates stay in metres. The two independent road
+    // bearings define the east/south components of the north-up drawing.
+    if (intersection.bearings) {
+      const rad = Math.PI / 180;
+      const east = intersection.bearings.EB * rad, south = (intersection.bearings.NB + 180) * rad;
+      layout.axes = [Math.sin(east), -Math.cos(east), Math.sin(south), -Math.cos(south)];
+    }
+    layout.slipRadius = intersection.eastboundSlipRadius;
     layout.roads.vertical = buildRoad(intersection.roads.vertical, cfg, ['NB', 'SB']);
     layout.roads.horizontal = buildRoad(intersection.roads.horizontal, cfg, ['EB', 'WB']);
+    if (layout.slipRadius) {
+      // The slip adds its lane on the curb side. Keep the existing
+      // through lane straight instead of shifting it into the median.
+      const sb = layout.roads.vertical.directions.SB;
+      sb.exitNear = sb.near.slice();
+      sb.exitFar = sb.far.slice();
+      sb.exitHalfNear = sb.halfNear;
+      sb.exitHalfFar = sb.halfFar;
+    }
     finishRoad(layout.roads.vertical, layout.roads.horizontal, cfg);
     finishRoad(layout.roads.horizontal, layout.roads.vertical, cfg);
 
@@ -433,6 +462,10 @@ const Geometry = (function () {
       };
     }
 
+    if (layout.slipRadius) {
+      // The departing right lane crosses its own zebra instead of W.
+      layout.crosswalks.W.half -= cfg.road.laneWidth;
+    }
     for (const key of intersection.approachKeys) {
       const A = APPROACHES[key], road = layout.roads[A.road].directions[key];
       const crossingRoad = layout.roads[A.road === 'vertical' ? 'horizontal' : 'vertical'];
@@ -445,17 +478,20 @@ const Geometry = (function () {
       }
       let throughRank = 0;   // this lane's order among through-capable lanes
       road.throughTokens.forEach((token, k) => {
-        // Bus lane: drawn with a diamond marking, but no vehicle paths.
-        // The count has no vehicle-classification split, so general traffic
-        // must not use it and no bus volumes are invented; it stays empty.
-        if (token === 'BUS') { throughRank++; return; }
+        if (token === 'BUS') {
+          specs.push({ movement: 'T', entryLane: k, exitLane: throughRank++, busOnly: true });
+          return;
+        }
         if (token.includes('L')) specs.push({ movement: 'L', entryLane: k, exitLane: 0 });
         if (token.includes('T')) specs.push({ movement: 'T', entryLane: k, exitLane: Math.max(0, Math.min(road.exitLanes - 1, throughRank + road.exitLanes - road.throughCount)) });
         if (token.includes('R')) specs.push({ movement: 'R', entryLane: k, exitLane: crossingFor(A.right).exitLanes - 1 });
         if (token.includes('T')) throughRank++;
       });
       for (const spec of specs) {
+        // Southbound through traffic stays inside the slip lane.
+        if (layout.slipRadius && key === 'SB' && spec.movement === 'T') spec.exitLane = 0;
         const path = buildPath(Object.assign({ approach: key }, spec), layout, cfg);
+        path.busOnly = !!spec.busOnly;
         layout.paths.push(path);
         (layout.pathsByKey[path.key] = layout.pathsByKey[path.key] || []).push(path);
       }
@@ -480,16 +516,31 @@ const Geometry = (function () {
 
   // A real car is guided by its axles, not by its centre. Placing both axles on
   // the path gives a heading that turns smoothly and never crab-walks.
-  function carPose(path, s, cfg) {
+  function carPose(path, s, cfg, length = cfg.car.length) {
     const c = cfg.car;
-    const front = pointAt(path, s - c.frontOverhang);
-    const rear = pointAt(path, s - c.frontOverhang - c.wheelbase);
+    const overhang = Math.min(c.frontOverhang, length * .2);
+    const front = pointAt(path, s - overhang);
+    const rear = pointAt(path, s - overhang - length * c.wheelbase / c.length);
     const heading = Math.atan2(front.y - rear.y, front.x - rear.x);
-    const toCentre = c.length / 2 - c.frontOverhang;           // front axle -> body centre
+    const toCentre = length / 2 - overhang;           // front axle -> body centre
     return { x: front.x - Math.cos(heading) * toCentre, y: front.y - Math.sin(heading) * toCentre, heading };
+  }
+
+  // Both the renderer and collision checks use the same eased lateral path.
+  function vehiclePose(v, s, cfg) {
+    const pose = carPose(v.path, s, cfg, v.length);
+    if (!v.change) return pose;
+    const { to, progress: t, distance } = v.change;
+    const other = carPose(to, s, cfg, v.length);
+    const f = t * t * (3 - 2 * t), slope = 6 * t * (1 - t) / distance;
+    const dx = other.x - pose.x, dy = other.y - pose.y;
+    return {
+      x: pose.x + dx * f, y: pose.y + dy * f,
+      heading: Math.atan2(Math.sin(pose.heading) + dy * slope, Math.cos(pose.heading) + dx * slope)
+    };
   }
 
   const sampleIndex = s => Math.max(0, Math.round(s / DS));
 
-  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, sideHalf, flare, sampleIndex };
+  return { APPROACHES, LEGS, DS, buildLayout, pointAt, carPose, vehiclePose, laneOffset, exitLaneOffset, halfWidth, legHalfNear, sideHalf, flare, sampleIndex };
 })();

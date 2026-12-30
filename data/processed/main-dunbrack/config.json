@@ -5,6 +5,23 @@
   "lat": 44.652727,
   "lng": -63.649771,
   "name": "Main Avenue × Dunbrack Street",
+  "_comment_context": "Metres east/south of lat/lng. Street and building paths (c) OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright. Parking, trees, bearings and bend estimated from aerial imagery.",
+  "bearings": { "EB": 58, "NB": 327 },
+  "southCurve": { "start": 10, "radius": 116 },
+  "compactHalfWidth": 48,
+  "contextMap": {
+    "residential": "M53.3,63.9 280.8,-79.4 498.1,-213.3 549.1,-244.7 647.3,-305.3 734.3,-362.4 810.1,-409.3 858.2,-438.2",
+    "buildings": "M59.4,-13.8 70.4,-20.6 76.0,-11.3 64.9,-4.8Z M82.0,-13.8 75.7,-23.2 87.2,-30.9 93.4,-21.5Z M58.8,24.7 70.8,17.4 75.6,25.5 63.6,32.7Z M55.6,28.7 60.3,36.1 48.6,43.7 43.8,36.2Z M80.4,22.2 75.7,14.7 87.2,7.5 91.8,15.2Z M48.4,6.2 42.8,-2.9 54.5,-10.1 60.1,-0.9Z M32.3,15.0 26.9,6.2 38.5,-0.9 43.9,7.8Z M-80.9,-43.3 -103.0,-78.7 -89.0,-87.3 -66.9,-51.9Z M-66.6,17.3 -75.0,3.7 -41.5,-17.0 -33.1,-3.4Z",
+    "service": "M28.3,-17.2 21.0,-33.9 24.8,-48.7 71.4,-78.4 86.1,-76.3 102.2,-63.5 M-103.6,-22.9 -85.7,-33.7 -75.7,-34.6 -61.5,-42.9 M-64.1,47.9 -9.0,45.2 M-75.8,86.6 -66.2,89.1 -58.8,84.2 -59.2,71.5 -65.0,60.3 -64.1,47.9 -63.2,39.7 M-58.5,36.7 -82.7,-2.5 M-82.7,-2.5 -60.3,-16.6 M-75.0,47.3 -90.4,22.2",
+    "parking": "M8.3,-50.1 63.2,-81.9 73.3,-62.7 17.6,-26.7ZM-27.5,34.7 -4.5,27.7 1.3,69.3 -7.7,93.1 -17.3,89.6Z",
+    "canopy": [[-65.3, -63.7, 6], [-60.0, -49.6, 6], [-44.0, -32.3, 6], [-38.7, -21.1, 4], [-19.7, -68.3, 6], [-4.5, -49.1, 5], [6.7, -36.3, 5], [10.9, -27.7, 4], [31.5, -38.9, 4], [57.1, -20.5, 5], [36.5, 25.9, 6], [65.1, 9.3, 4], [75.7, 30.1, 7], [61.9, 64.5, 6], [-1.3, 36.0, 4], [-10.7, 26.1, 4], [-22.1, 30.4, 3], [-83.2, -24.0, 6], [-72.5, -20.5, 4], [100.3, -5.1, 4]]
+  },
+  "_comment_mix": "HRM counts in order: motorcycles, cars, light goods, buses, single-unit trucks, articulated trucks, on-road bicycles.",
+  "vehicleMix": {
+    "file": "24TM657.pdf",
+    "note": "Nearby estimate from Dunbrack and Lacewood, 26 Nov 2024. The Main Avenue count has no vehicle classes.",
+    "totals": [25, 26439, 2231, 491, 328, 21, 23]
+  },
   "roads": {
     "vertical": {
       "name": "Dunbrack Street",

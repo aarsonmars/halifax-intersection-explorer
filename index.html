@@ -14,7 +14,7 @@
   <meta property="og:description" content="Halifax junctions animated car by car from real turning-movement counts. Pick an intersection on the map and watch counted vehicles move through it.">
   <meta property="og:url" content="https://sagarbhandari.name.np/halifax-intersection-explorer/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/styles.css?v=20261229c">
+  <link rel="stylesheet" href="css/styles.css?v=20261230j">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <meta property="og:site_name" content="Sagar Bhandari">
   <script type="application/ld+json">
@@ -73,11 +73,11 @@
         <div class="methodology-grid">
           <div>
             <h3>The counts are real</h3>
-            <p>Each animation is built from a Halifax Regional Municipality turning-movement count: vehicles recorded by movement (right, through, left, U-turn) and people on crosswalks, in 15-minute totals. One animated car is one counted vehicle, and the count date is shown on every intersection page.</p>
+            <p>Each animation is built from a Halifax Regional Municipality turning-movement count: vehicles recorded by movement (right, through, left, U-turn) and people on crosswalks, in 15-minute totals. Vehicle classes are modelled from HRM reports, and the count date is shown on every intersection page.</p>
           </div>
           <div>
             <h3>The movement is modelled</h3>
-            <p>The count has no record of individual vehicles, so this is not a replay. Arrival times within each 15 minutes, lane choices, speeds, gaps and walking directions are simulated with car-following and gap-acceptance rules, and every vehicle is drawn as a car.</p>
+            <p>The count has no record of individual vehicles, so this is not a replay. Arrival times within each 15 minutes, lane choices, speeds, gaps and walking directions are simulated with car-following and gap-acceptance rules. Vehicle classes are estimated from local counts.</p>
           </div>
           <div>
             <h3>Signal timing is illustrative</h3>
@@ -93,31 +93,45 @@
     </section>
 
     <div id="intersection-view" hidden>
-    <header class="masthead">
-      <div class="masthead-title">
-        <h1 id="title">Main Avenue × Dunbrack Street</h1>
-        <p class="lede">Traffic counted on <span id="count-date">18 December 2024</span>, played one car at a time.</p>
+    <div id="dashboard">
+    <header class="dash-head">
+      <h1 id="title">Main Avenue × Dunbrack Street</h1>
+      <nav class="switcher" id="switcher" aria-label="Choose intersection"></nav>
+      <span id="count-date"></span>
+      <div class="actions">
+        <label><input type="checkbox" id="cars" checked> Vehicles</label>
+        <label><input type="checkbox" id="people" checked> Pedestrians</label>
+        <button id="share" aria-live="polite">Copy link</button>
+        <button id="expand">Fullscreen</button>
       </div>
-      <dl class="readout">
-        <div class="readout-clock"><dt>Time of day</dt><dd id="clock">16:00:00</dd></div>
-        <div><dt id="period-label">PM interval</dt><dd id="interval-label">16:00–16:15</dd></div>
-        <div><dt>Vehicles in 15 min</dt><dd id="vehicle-count">693</dd></div>
-        <div><dt>On crosswalks</dt><dd id="walker-count">17</dd></div>
-      </dl>
     </header>
 
-    <nav class="switcher" id="switcher" aria-label="Choose intersection"></nav>
+    <dl class="dashboard-stats" aria-label="Count and simulation statistics">
+      <div><dt>Time of day</dt><dd id="clock"></dd></div>
+      <div><dt id="period-label"></dt><dd id="interval-label"></dd></div>
+      <div><dt>Vehicles</dt><dd title="Vehicles counted in this interval" id="vehicle-count"></dd></div>
+      <div><dt>Crossings</dt><dd title="Counted crosswalk users in this interval" id="walker-count"></dd></div>
+      <div><dt>Sim. passed</dt><dd id="live-passed"></dd></div>
+      <div><dt>Stopped</dt><dd id="queue"></dd></div>
+      <div><dt>Mean delay</dt><dd id="live-delay"></dd></div>
+      <div><dt>Longest queue</dt><dd id="live-longest"></dd></div>
+      <div><dt>Farthest tail</dt><dd id="live-tail"></dd></div>
+      <div><dt>Busiest</dt><dd id="live-busy"></dd></div>
+    </dl>
 
-    <div class="actions">
-      <label><input type="checkbox" id="cars" checked> Vehicles</label>
-      <label><input type="checkbox" id="people" checked> Pedestrians</label>
-      <span id="queue" title="Simulated vehicles moving below 0.5 m/s before the stop line"></span>
-      <button id="share" aria-live="polite">Copy link</button>
-      <button id="expand">Fullscreen</button>
-    </div>
     <section class="stage" aria-label="Animated intersection">
+      <div class="scene-frame">
       <canvas id="scene" role="img" aria-label="Top-down animation of traffic at the intersection"></canvas>
 
+      <button id="heatmap" type="button" aria-pressed="false" aria-controls="scene" aria-describedby="heat-key">Heatmap</button>
+      <div id="heat-key" hidden>Simulated · 30 s<br>Free <span></span> Queued</div>
+      <div class="scene-zoom" role="group" aria-label="Intersection zoom">
+        <button id="zoom-in" type="button" aria-label="Zoom in" aria-controls="scene" title="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out" aria-controls="scene" title="Zoom out">&minus;</button>
+      </div>
+      <small id="map-source" hidden>Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>
+      </div>
+      <aside class="signal-rail">
       <div class="panel phase" id="phase-panel">
         <p class="phase-name"><span class="phase-dot" id="phase-dot"></span><span id="phase-name">Dunbrack through</span></p>
         <p class="phase-stage"><span id="phase-stage">Green</span> <span id="phase-countdown" class="numeral">24 s</span></p>
@@ -126,9 +140,9 @@
         <p class="phase-note disclaimer">Signal timing is illustrative.</p>
       </div>
 
-      <div class="panel legend">
-        <p class="legend-title">One car is one counted vehicle</p>
-        <p class="legend-key">Its roof stripe shows where it is going.</p>
+      <details class="panel legend" open>
+        <summary class="legend-title">Vehicle movements</summary>
+        <p class="legend-key">The stripe shows the intended movement.</p>
         <ul>
           <li><span class="swatch through"></span>Through</li>
           <li><span class="swatch right"></span>Right turn</li>
@@ -136,7 +150,8 @@
           <li><span class="swatch walker"></span>Pedestrian</li>
         </ul>
         <p class="legend-key">Bars at the stop lines repeat each lane’s signal. A broken green bar means yield, then turn.</p>
-      </div>
+      </details>
+      </aside>
     </section>
 
     <section class="controls" aria-label="Playback controls">
@@ -152,10 +167,13 @@
       </div>
 
       <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
-      <button type="button" id="compare-toggle" class="compare-toggle" aria-expanded="false">Compare AM / PM</button>
     </section>
 
 
+    </div>
+    <div class="analysis-heading"><h2>Traffic analysis</h2>
+      <button type="button" id="compare-toggle" class="compare-toggle" aria-expanded="false">Compare AM / PM</button>
+    </div>
     <div id="insights"></div>
     <section class="compare" id="compare" hidden aria-label="AM versus PM comparison">
       <h2>AM vs PM</h2>
@@ -197,6 +215,14 @@
       <p class="stats-note">PHF is the peak-hour factor: peak-hour volume divided by four times the peak 15 minutes. Closer to 1.00 means demand is spread evenly across the hour.</p>
     </section>
 
+    <details class="fleet-info">
+      <summary>Vehicle mix and live statistics</summary>
+      <p id="mix-source"></p>
+      <p>The heatmap samples approaching traffic every half second. Each 5 m segment shows speed loss and occupancy over the last 30 simulated seconds, including the initial run-in. Empty segments stay uncoloured. Drivers can move to a clearer adjacent through lane if both gaps allow it. Lane choices and congestion are simulated.</p>
+      <ul id="mix-values"></ul>
+      <p>Percentages describe the source report. Class assignments within each quarter hour are simulated. Blue buses, light goods vehicles, trucks, motorcycles and bicycles share the movement colours. Through buses use the diamond lane where provided. Vehicle lengths are compressed for display. Passenger body styles are illustrative.</p>
+      <p>Passed and busiest count stop or yield line crossings since this interval began, including vehicles already queued. Mean delay compares their approach time with an unimpeded trip at desired entry speed. Queues include vehicles below 0.5 m/s before the line. Longest queue counts vehicles in one lane. Farthest tail measures from the line to the most distant stopped rear bumper. Off-road waiting vehicles are excluded from queue lengths.</p>
+    </details>
     <section class="notes" aria-label="What is counted and what is simulated">
       <div>
         <h2>What was counted</h2>
@@ -222,15 +248,15 @@
   </main>
 
   <!-- Classic scripts, in dependency order. No build step. -->
-  <script src="js/config.js?v=20261229b"></script>
-  <script src="js/data.js?v=20261229b"></script>
-  <script src="js/geometry.js?v=20261229b"></script>
-  <script src="js/sim.js?v=20261229b"></script>
-  <script src="js/render.js?v=20261229b"></script>
-  <script src="js/stats.js?v=20261229b"></script>
-  <script src="js/compare.js?v=20261229b"></script>
+  <script src="js/config.js?v=20261230j"></script>
+  <script src="js/data.js?v=20261230j"></script>
+  <script src="js/geometry.js?v=20261230j"></script>
+  <script src="js/sim.js?v=20261230j"></script>
+  <script src="js/render.js?v=20261230j"></script>
+  <script src="js/stats.js?v=20261230j"></script>
+  <script src="js/compare.js?v=20261230j"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/map.js?v=20261229b"></script>
-  <script src="js/main.js?v=20261229b"></script>
+  <script src="js/map.js?v=20261230j"></script>
+  <script src="js/main.js?v=20261230j"></script>
 </body>
 </html>
