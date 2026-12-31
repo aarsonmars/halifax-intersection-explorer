@@ -63,7 +63,7 @@
   "sourceFile": "26TM185.pdf",
   "sourceName": "Halifax Regional Municipality open data, Miovision turning-movement count",
   "signalPlan": {
-    "note": "Timing is illustrative. Two phases with permissive left turns are assumed; the real phasing was not verified.",
+    "note": "Two phases with permissive left turns are assumed; the real phasing was not verified.",
     "startPhase": "windsor",
     "phases": [
       {

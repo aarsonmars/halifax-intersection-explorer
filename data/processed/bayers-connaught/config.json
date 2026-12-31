@@ -81,7 +81,7 @@
   "sourceFile": "24TM690.pdf",
   "sourceName": "Halifax Regional Municipality open data, Miovision turning-movement count",
   "signalPlan": {
-    "note": "Timing is illustrative. Protected lefts are inferred from the counted volumes; the real phasing was not verified.",
+    "note": "Protected lefts are inferred from the counted volumes; the real phasing was not verified.",
     "startPhase": "bayers-through",
     "phases": [
       {

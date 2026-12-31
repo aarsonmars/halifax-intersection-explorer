@@ -506,3 +506,4 @@ input {accent-color:var(--through)}
   #dashboard .periods small {display:none}
   #dashboard:has(.legend[open]) {min-height:360px}
 }
+.stats-note-cell { font-size: 13px; color: var(--ink-soft); padding-top: 8px; }
